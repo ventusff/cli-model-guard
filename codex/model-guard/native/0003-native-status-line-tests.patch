@@ -1,9 +1,9 @@
 diff --git a/codex-rs/tui/src/chatwidget/model_guard_tests.rs b/codex-rs/tui/src/chatwidget/model_guard_tests.rs
 new file mode 100644
-index 00000000..9e5b54e8
+index 00000000..87fec68a
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/model_guard_tests.rs
-@@ -0,0 +1,706 @@
+@@ -0,0 +1,716 @@
 +use super::*;
 +use crate::bottom_pane::StatusLineItem;
 +use crate::chatwidget::tests::Op;
@@ -464,6 +464,7 @@ index 00000000..9e5b54e8
 +    chat.status_account_display = Some(StatusAccountDisplay::ChatGpt {
 +        email: Some("new@example.com".into()),
 +        plan: Some("pro".into()),
++        workspace: None,
 +    });
 +    assert!(lines(&chat).contains("selected gpt-6-astra · max · new@example.com"));
 +    assert!(!lines(&chat).contains("request "));
@@ -654,13 +655,18 @@ index 00000000..9e5b54e8
 +        Some(StatusAccountDisplay::ChatGpt {
 +            email: None,
 +            plan: Some("Pro".into()),
++            workspace: None,
 +        }),
 +        /*plan_type*/ None,
 +        /*has_chatgpt_account*/ true,
 +        /*has_codex_backend_auth*/ true,
 +    );
 +    assert!(!lines(&chat).contains("@"));
-+    chat.on_account_email_loaded(Some("someone@example.com".into()));
++    chat.on_account_email_loaded(
++        Some("someone@example.com".into()),
++        /*current_workspace*/ None,
++        PlanType::Pro,
++    );
 +    assert!(lines(&chat).contains("selected gpt-6-astra · max · someone@example.com · Pro"));
 +    // An API-key display has no email to take.
 +    chat.update_account_state(
@@ -669,7 +675,11 @@ index 00000000..9e5b54e8
 +        /*has_chatgpt_account*/ false,
 +        /*has_codex_backend_auth*/ false,
 +    );
-+    chat.on_account_email_loaded(Some("someone@example.com".into()));
++    chat.on_account_email_loaded(
++        Some("someone@example.com".into()),
++        /*current_workspace*/ None,
++        PlanType::Pro,
++    );
 +    assert!(lines(&chat).contains("API key"));
 +    assert!(!lines(&chat).contains("@example"));
 +}
@@ -712,25 +722,9 @@ index 00000000..9e5b54e8
 +}
 diff --git a/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_140.snap b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_140.snap
 new file mode 100644
-index 00000000..d7b3d257
+index 00000000..95250849
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_140.snap
-@@ -0,0 +1,10 @@
-+---
-+source: tui/src/chatwidget/model_guard_tests.rs
-+expression: "buf.content.chunks(usize::from(width)).map(|row|\nrow.iter().map(ratatui::buffer::Cell::symbol).collect::<String>().trim_end().to_owned()).collect::<Vec<_>>().join(\"\\n\")"
-+---
-+
-+
-+› Ask Codex to do anything
-+
-+   request gpt-6-astra · max · /tmp/project
-+ STOPPED · ROUTE DIFF gpt-6-astra → gpt-4o · /model to continue
-diff --git a/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_40.snap b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_40.snap
-new file mode 100644
-index 00000000..7a98d431
---- /dev/null
-+++ b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_40.snap
 @@ -0,0 +1,11 @@
 +---
 +source: tui/src/chatwidget/model_guard_tests.rs
@@ -740,15 +734,33 @@ index 00000000..7a98d431
 +
 +› Ask Codex to do anything
 +
++   request gpt-6-astra · max · /tmp/project
++  ? for shortcuts
++ STOPPED · ROUTE DIFF gpt-6-astra → gpt-4o · /model to continue
+diff --git a/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_40.snap b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_40.snap
+new file mode 100644
+index 00000000..a517f29c
+--- /dev/null
++++ b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_40.snap
+@@ -0,0 +1,12 @@
++---
++source: tui/src/chatwidget/model_guard_tests.rs
++expression: "buf.content.chunks(usize::from(width)).map(|row|\nrow.iter().map(ratatui::buffer::Cell::symbol).collect::<String>().trim_end().to_owned()).collect::<Vec<_>>().join(\"\\n\")"
++---
++
++
++› Ask Codex to do anything
++
 +   request gpt-6-astra · max · /tmp/pro…
++  ? for shortcuts
 + STOPPED · ROUTE DIFF gpt-6-astra →
 +gpt-4o · /model to continue
 diff --git a/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_80.snap b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_80.snap
 new file mode 100644
-index 00000000..d7b3d257
+index 00000000..95250849
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_width_80.snap
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,11 @@
 +---
 +source: tui/src/chatwidget/model_guard_tests.rs
 +expression: "buf.content.chunks(usize::from(width)).map(|row|\nrow.iter().map(ratatui::buffer::Cell::symbol).collect::<String>().trim_end().to_owned()).collect::<Vec<_>>().join(\"\\n\")"
@@ -758,13 +770,14 @@ index 00000000..d7b3d257
 +› Ask Codex to do anything
 +
 +   request gpt-6-astra · max · /tmp/project
++  ? for shortcuts
 + STOPPED · ROUTE DIFF gpt-6-astra → gpt-4o · /model to continue
 diff --git a/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_wrapped_warning_0.snap b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_wrapped_warning_0.snap
 new file mode 100644
-index 00000000..5e59e5fb
+index 00000000..46a3142f
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_wrapped_warning_0.snap
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,13 @@
 +---
 +source: tui/src/chatwidget/model_guard_tests.rs
 +assertion_line: 352
@@ -775,14 +788,15 @@ index 00000000..5e59e5fb
 +› Ask Codex to do anything              
 +                                        
 +   request gpt-6-astra · max · /tmp/pro…
++  ? for shortcuts                       
 + Reasoning anomaly signal: 5 of the last
 +5 responses used 516 tokens
 diff --git a/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_wrapped_warning_1.snap b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_wrapped_warning_1.snap
 new file mode 100644
-index 00000000..afe17373
+index 00000000..797c5466
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/snapshots/codex_tui__chatwidget__model_guard__tests__native_guard_wrapped_warning_1.snap
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,14 @@
 +---
 +source: tui/src/chatwidget/model_guard_tests.rs
 +expression: text
@@ -792,6 +806,7 @@ index 00000000..afe17373
 +› Ask Codex to do anything              
 +                                        
 +   request requested-model-with-a-long-…
++  ? for shortcuts                       
 + STOPPED · ROUTE DIFF                   
 +requested-model-with-a-long-revision-and
 +-deployment-name → gpt-4o · /model to   

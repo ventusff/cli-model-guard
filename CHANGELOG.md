@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.0 — 2026-11-28
+
+- **Codex: native build moved to official Codex 0.172.0** (`3d86e43b075adeba2193ec5c22ac92f55afd82e6`): the source patches are rebased and the package ships that release's helpers.
+- Codex: when there is nothing to install, `model-guard-codex update` (and so `codex update` inside a Model Guard build) names a newer official Codex release that the build has not reached yet, and says that the machine moves to it with the first Model Guard release built on it.
+- The daily upstream watch keeps one open issue for the latest official release instead of one per release, and closes it once the native package is current.
+
 ## 1.14.1 — 2026-11-14
 
 - Claude Code: the usage cache (`usage.json` in the state directory) keeps the endpoint's whole answer as `body`, next to the two percentages the band shows, so another tool on the machine reads every window the account has — the per-model weekly windows and extra usage included — from the request the statusline already makes instead of asking the endpoint again.
