@@ -1,0 +1,11 @@
+[Unit]
+Description=Release Model Guard on upstream's latest stable Codex
+After=network-online.target
+
+[Service]
+Type=oneshot
+Slice=agents.slice
+Nice=10
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/.cache/model-guard/checkout/codex/model-guard/native/follow.py
+TimeoutStartSec=20h

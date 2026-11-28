@@ -1,0 +1,9 @@
+[Unit]
+Description=Check daily for a new stable Codex release to build Model Guard on
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 Europe/Berlin
+Persistent=true
+
+[Install]
+WantedBy=timers.target

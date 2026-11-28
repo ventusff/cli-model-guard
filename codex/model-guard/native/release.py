@@ -57,9 +57,11 @@ def latest_stable_tag():
     return sorted(stable, key=lambda tag: [int(part) for part in tag[6:].split(".")])[-1]
 
 
-def docker(image, mounts, workdir, script, jobs):
+def docker(image, mounts, workdir, script, jobs, memory=None):
     """Run `script` as root in the pinned Rust image, then give the outputs back to this user."""
     command = ["docker", "run", "--rm", "--cpus", str(jobs), "-w", workdir]
+    if memory:
+        command += ["--memory", memory, "--memory-swap", memory]
     for host, guest in mounts.items():
         command += ["-v", f"{host}:{guest}"]
     owned = " ".join(guest.split(":")[0] for guest in mounts.values() if not guest.endswith(":ro"))
@@ -94,6 +96,7 @@ def main():
     parser.add_argument("--version", help="Plugin version to release; default bumps the minor version")
     parser.add_argument("--work-dir", type=Path, help="Work directory; default ~/.cache/model-guard/release-<codex version>")
     parser.add_argument("--jobs", type=int, default=max(2, os.cpu_count() // 2), help="Cores for the container (default: half)")
+    parser.add_argument("--memory", help="Memory ceiling for the container, such as 10g (default: none)")
     parser.add_argument("--dry-run", action="store_true", help="Build and verify, then restore the checkout instead of publishing")
     parser.add_argument("--resume", action="store_true", help="Skip fetch and merge: the work tree already carries the resolved patches")
     parser.add_argument("--summary", help="What the release changes, for the commit title; default names the Codex version")
@@ -128,7 +131,7 @@ def restore_checkout():
     run(["git", "clean", "-fdq", "--", "codex/model-guard/native"], cwd=REPO)
 
 
-def verify_build(image, mounts, upstream, rust, jobs):
+def verify_build(image, mounts, upstream, rust, jobs, memory):
     """Build the package, then hold it to clippy against the official source
     and to the guard's Rust cases and the core routing test."""
     docker(image, mounts, "/work/source", f"""
@@ -151,7 +154,7 @@ python3 /repo/codex/model-guard/native/clippy_gate.py "$baseline" /work/build/cl
 cargo test --locked -p codex-core -j {jobs} --lib -- model_guard
 cargo test --locked -p codex-core -j {jobs} --test all -- model_guard model_routing
 cargo test --locked -p codex-tui -j {jobs} --lib -- native_guard model_guard
-""", jobs)
+""", jobs, memory)
 
 
 def build_and_publish(args, tag, codex_version):
@@ -183,7 +186,7 @@ def build_and_publish(args, tag, codex_version):
         changes = " --changes /work/changes.md"
     docker(image, mounts, "/work/source", f"""
 python3 /repo/codex/model-guard/native/rebase.py finish --source /work/source --official-package /official --tag {tag} --target-dir /work/target{version}{changes}
-""", args.jobs)
+""", args.jobs, args.memory)
     # The package, clippy and the Rust cases depend only on these; a build
     # already verified for the same values is reused, so a rerun after a
     # failure in the host tests does not compile again.
@@ -196,7 +199,7 @@ python3 /repo/codex/model-guard/native/rebase.py finish --source /work/source --
     else:
         if build.exists():
             shutil.rmtree(build)
-        verify_build(image, mounts, upstream, rust, args.jobs)
+        verify_build(image, mounts, upstream, rust, args.jobs, args.memory)
         verified.write_text(json.dumps(identity, indent=2) + "\n")
 
     native = build / "package/bin/codex"

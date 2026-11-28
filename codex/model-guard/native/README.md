@@ -65,8 +65,26 @@ versions, sources and checksums are unchanged. Cargo builds use `--locked`.
 
 ## Release
 
-A new official Codex release is one command on a machine with Docker and the
-GitHub CLI logged in:
+The build machine (andromeda-u) follows upstream by itself. Once a day
+`model-guard-follow.timer` runs `follow.py` from a checkout that belongs to the
+job (`~/.cache/model-guard/checkout`): when upstream has a stable release newer
+than `release.json`, it runs `release.py` for it. A patch that no longer merges,
+or a build, clippy or test failure, goes to Claude Code with the release log; it
+commits the fix to its patch in the work tree or to the checkout, and the
+release resumes, up to five runs a day. A release that still fails waits for the
+next day; installed machines keep the release they have. Setting it up on a
+machine with Docker, the GitHub CLI and Claude Code logged in:
+
+```sh
+git clone https://github.com/ventusff/cli-model-guard.git ~/.cache/model-guard/checkout
+ln -s ~/.cache/model-guard/checkout/codex/model-guard/native/model-guard-follow.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now model-guard-follow.timer
+journalctl --user -u model-guard-follow    # what each run did; the release log is follow.log in its work directory
+python3 ~/.cache/model-guard/checkout/codex/model-guard/native/follow.py --tag rust-vX.Y.Z --dry-run   # the whole path, nothing published
+```
+
+By hand, a release is one command on a machine with Docker and the GitHub CLI
+logged in:
 
 ```sh
 python3 codex/model-guard/native/release.py            # latest stable upstream release
@@ -115,8 +133,8 @@ sees the new plugin version and runs `model-guard-codex update` detached
 brings a machine over at once.
 
 The `Codex upstream watch` workflow only notices a new stable release daily and
-opens an issue saying whether the patches still merge; nothing is compiled on
-GitHub.
+keeps one open issue saying whether the patches still merge until the release
+is out; nothing is compiled on GitHub.
 
 ## Validate
 
