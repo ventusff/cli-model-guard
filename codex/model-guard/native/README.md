@@ -98,6 +98,12 @@ commit, Rust version, patch and helper digests in `release.json`, bumps the
 plugin version everywhere and rewrites the version strings in the
 documentation (`rebase.py finish`), builds the package (`build.py`), and runs
 clippy, the guard's Rust tests in core and the TUI and the core routing tests.
+Everything runs in `model-guard-build:<rust>`, an image made once per Rust
+version from the pinned Rust image with the system packages and the toolchain
+file's components. The package build, both clippy runs and the Rust tests
+compile at the same time on every core but four, each in a target directory of
+its own, and downloaded crates are kept in `~/.cache/model-guard/cargo`; a
+release takes about a quarter of an hour on a 128-thread machine.
 Clippy judges the patches, not upstream: `clippy_gate.py` compares the patched
 source with the official one, linted once per Codex release, Rust version and
 lockfile, and fails only on a diagnostic the patches add. On the host it runs the Python
