@@ -26,11 +26,11 @@ class ResponsesFixture:
     """A Responses endpoint that discloses `model` through a header and labels the body.
 
     `model` is the effective-model header (None omits it). `label` is the
-    `model` field written into the response body; it defaults to the model the
-    tests request, so a fixture only claims another model on purpose.
+    `model` field written into the response body; None writes the model each
+    request names, so a fixture only claims another model on purpose.
     """
 
-    def __init__(self, model, reasoning=None, output_text="OK", label="gpt-6-astra"):
+    def __init__(self, model, reasoning=None, output_text="OK", label=None):
         self.model, self.requests = model, []
         self.reasoning = reasoning or [0]
         self.output_text = output_text
@@ -50,31 +50,33 @@ class ResponsesFixture:
                 if outer.model:
                     self.send_header("openai-model", outer.model)
                 self.end_headers()
-                for event in outer.events():
+                for event in outer.events(request):
                     self.wfile.write(("data: " + json.dumps(event) + "\n\n").encode())
                 self.wfile.flush()
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.worker = threading.Thread(target=self.server.serve_forever, daemon=True)
 
-    def events(self):
+    def events(self, request):
+        label = self.label or request.get("model")
         index = len(self.requests) - 1
         tokens = self.reasoning[min(index, len(self.reasoning) - 1)]
         response_id = f"resp_test_{index}"
         item = {"id": "msg_test", "type": "message", "role": "assistant", "content": [{"type": "output_text", "text": self.output_text}]}
         return [
-            {"type": "response.created", "response": {"id": response_id, "model": self.label}},
+            {"type": "response.created", "response": {"id": response_id, "model": label}},
             {"type": "response.output_item.done", "output_index": 0, "item": item},
-            {"type": "response.completed", "response": {"id": response_id, "model": self.label, "status": "completed", "output": [item], "usage": {"input_tokens": 20, "output_tokens": tokens + 1, "output_tokens_details": {"reasoning_tokens": tokens}, "total_tokens": tokens + 21}}},
+            {"type": "response.completed", "response": {"id": response_id, "model": label, "status": "completed", "output": [item], "usage": {"input_tokens": 20, "output_tokens": tokens + 1, "output_tokens_details": {"reasoning_tokens": tokens}, "total_tokens": tokens + 21}}},
         ]
 
     async def websocket(self, ws):
         try:
             async for raw in ws:
-                self.requests.append(json.loads(raw))
+                request = json.loads(raw)
+                self.requests.append(request)
                 if self.model:
                     await ws.send(json.dumps({"type": "response.metadata", "headers": {"X-OpenAI-Model": [self.model]}}))
-                for event in self.events():
+                for event in self.events(request):
                     await ws.send(json.dumps(event))
         except ConnectionClosed:
             pass  # Codex can close its upstream socket without a close handshake.
