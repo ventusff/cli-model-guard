@@ -41,11 +41,13 @@ def verify_voice(official, release):
             raise RuntimeError(f"Official voice runtime file differs from its manifest: {relative}")
 
 
-def prepare(work, release):
+def prepare(work, release, repository=None):
+    """Check out the pinned upstream commit, from `repository` when given (a
+    clone that holds the tag) or upstream's own, and apply the patches."""
     source = work / "source"
     source.mkdir()
     run(["git", "init", "--quiet", source])
-    run(["git", "-C", source, "fetch", "--depth=1", release["upstream_repository"], release["upstream_ref"]])
+    run(["git", "-C", source, "fetch", "--depth=1", repository or release["upstream_repository"], release["upstream_ref"]])
     commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "FETCH_HEAD^{commit}"], text=True).strip()
     if commit != release["upstream_commit"]:
         raise RuntimeError("The upstream tag does not match the reviewed source commit")
@@ -66,6 +68,7 @@ def main():
     parser.add_argument("--official-package", type=Path, help="Official standalone Codex package root")
     parser.add_argument("--prepare-only", action="store_true", help="Verify and apply source patches without compiling")
     parser.add_argument("--jobs", type=int, default=6)
+    parser.add_argument("--source-repository", help="A local clone holding the pinned tag, fetched instead of upstream")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
@@ -74,7 +77,7 @@ def main():
     release = json.loads((HERE / "release.json").read_text())
     work = args.work_dir.expanduser().absolute()
     work.mkdir(parents=True, exist_ok=False)
-    source = prepare(work, release)
+    source = prepare(work, release, args.source_repository)
     if args.prepare_only:
         print(source)
         return

@@ -27,6 +27,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tomllib
 
 import rebase
 
@@ -58,6 +59,17 @@ def latest_stable_tag():
     return sorted(stable, key=lambda tag: [int(part) for part in tag[6:].split(".")])[-1]
 
 
+def build_image(rust, components):
+    """The pinned Rust image with the build's system packages and the toolchain
+    file's components, made once per Rust version and component set; Docker
+    reuses it for every later release on the same toolchain."""
+    image = f"model-guard-build:{rust}"
+    dockerfile = (f"FROM rust:{rust}-bookworm\nRUN {APT}\n"
+                  + (f"RUN rustup component add {' '.join(components)}\n" if components else ""))
+    run(["docker", "build", "-q", "-t", image, "-"], input=dockerfile, capture=True)
+    return image
+
+
 def docker(image, mounts, workdir, script, jobs, memory=None):
     """Run `script` as root in the pinned Rust image, then give the outputs back to this user."""
     command = ["docker", "run", "--rm", "--cpus", str(jobs), "-w", workdir]
@@ -67,7 +79,7 @@ def docker(image, mounts, workdir, script, jobs, memory=None):
         command += ["-v", f"{host}:{guest}"]
     owned = " ".join(guest.split(":")[0] for guest in mounts.values() if not guest.endswith(":ro"))
     command += [image, "bash", "-c",
-                f"trap 'chown -R {os.getuid()}:{os.getgid()} {owned}' EXIT; {APT}; git config --global --add safe.directory '*'; set -e\n{script.strip()}"]
+                f"trap 'chown -R {os.getuid()}:{os.getgid()} {owned}' EXIT; git config --global --add safe.directory '*'; set -e\n{script.strip()}"]
     run(command)
 
 
@@ -145,7 +157,7 @@ def verify_build(image, mounts, upstream, rust, jobs, memory):
     docker(image, mounts, "/work", f"""
 mkdir -p /work/checks/source
 git -C /work/source archive HEAD | tar -xf - -C /work/checks/source
-python3 /repo/codex/model-guard/native/build.py --work-dir /work/build --official-package /official --jobs {jobs} > /work/checks/package.log 2>&1 &
+python3 /repo/codex/model-guard/native/build.py --work-dir /work/build --official-package /official --source-repository /work/source --jobs {jobs} > /work/checks/package.log 2>&1 &
 package=$!
 (
   set -e
@@ -169,9 +181,8 @@ clippy=$!
   set -e
   cd /work/checks/source/codex-rs
   export CARGO_TARGET_DIR=/work/checks/test-target INSTA_WORKSPACE_ROOT=/work/checks/source/codex-rs RUST_MIN_STACK=16777216
-  cargo test --locked -p codex-core -j {jobs} --lib -- model_guard
-  cargo test --locked -p codex-core -j {jobs} --test all -- model_guard model_routing
-  cargo test --locked -p codex-tui -j {jobs} --lib -- native_guard model_guard
+  # One invocation compiles the three test targets side by side.
+  cargo test --locked -p codex-core -p codex-tui -j {jobs} --lib --test all -- model_guard model_routing native_guard
 ) > /work/checks/tests.log 2>&1 &
 tests=$!
 failed=""
@@ -203,9 +214,9 @@ def build_and_publish(args, tag, codex_version):
             return 2
         if prepared.returncode != 0:
             return prepared.returncode
-    rust = out(["python3", "-c", "import sys,tomllib; print(tomllib.loads(open(sys.argv[1]).read())['toolchain']['channel'])",
-                source / "codex-rs/rust-toolchain.toml"])
-    image = f"rust:{rust}-bookworm"
+    toolchain = tomllib.loads((source / "codex-rs/rust-toolchain.toml").read_text())["toolchain"]
+    rust = toolchain["channel"]
+    image = build_image(rust, toolchain.get("components", []))
     upstream, _ = rebase.stage_commits(source)
     print(f"Codex {codex_version} at {upstream}, Rust {rust}, {args.jobs} cores")
 
