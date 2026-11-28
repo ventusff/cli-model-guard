@@ -35,7 +35,7 @@ PACKAGING_PATCH = "0005-release-packaging.patch"
 PATCH_ORDER = ("0001-routing-metadata.patch", "0002-native-status-line.patch",
                "0003-native-status-line-tests.patch", SCHEMAS_PATCH, PACKAGING_PATCH,
                "0006-update-hand-off.patch")
-HELPERS = ("bin/codex-code-mode-host", "codex-resources/bwrap", "codex-resources/zsh/bin/zsh",
+HELPERS = ("bin/codex-code-mode-host", "bin/codex-exec-server", "codex-resources/bwrap",
            "codex-path/rg", "codex-resources/voice/manifest.json")
 # Files that state the tracked Codex version, its commit or the Rust image in prose.
 VERSIONED_DOCS = ("README.md", "README.zh-CN.md", "AGENTS.md", "codex/model-guard/native/README.md",

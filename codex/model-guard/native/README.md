@@ -30,8 +30,8 @@ A separate remote app-server requires the metadata extension for full evidence.
 
 The distributed x86_64 GNU/Linux package is built inside the `rust:1.95.0-bookworm`
 container, so it requires glibc 2.36+, and uses upstream release optimizations
-(thin LTO) with debug symbols disabled. The code-mode host, bwrap, zsh, ripgrep
-and the voice runtime directory come from the exact official 0.162.1 standalone
+(thin LTO) with debug symbols disabled. The code-mode host, exec server, bwrap,
+ripgrep and the voice runtime directory come from the exact official 0.162.1 standalone
 package: the four helpers are checksum pinned, the voice manifest is pinned and
 every runtime file it lists is checked against it. Other operating
 systems/architectures do not have a published native package in this release.

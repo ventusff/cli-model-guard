@@ -13,8 +13,8 @@ import tarfile
 HERE = Path(__file__).resolve().parent
 HELPERS = {
     "bin/codex-code-mode-host": "--code-mode-host-bin",
+    "bin/codex-exec-server": "--exec-server-bin",
     "codex-resources/bwrap": "--bwrap-bin",
-    "codex-resources/zsh/bin/zsh": "--zsh-bin",
     "codex-path/rg": "--rg-bin",
 }
 # The voice runtime ships as a directory whose manifest lists every file's
