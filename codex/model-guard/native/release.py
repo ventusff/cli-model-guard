@@ -34,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parent
 REPO = PLUGIN.parents[1]
 OFFICIAL_ASSET = "codex-package-x86_64-unknown-linux-musl.tar.gz"
+CARGO_CACHE = Path.home() / ".cache/model-guard/cargo"
 APT = "apt-get update -qq >/dev/null && apt-get install -y -qq pkg-config libssl-dev libcap-dev python3 >/dev/null"
 
 
@@ -95,7 +96,8 @@ def main():
     parser.add_argument("--tag", help="Official Codex tag (rust-vX.Y.Z); default is upstream's latest stable release")
     parser.add_argument("--version", help="Plugin version to release; default bumps the minor version")
     parser.add_argument("--work-dir", type=Path, help="Work directory; default ~/.cache/model-guard/release-<codex version>")
-    parser.add_argument("--jobs", type=int, default=max(2, os.cpu_count() // 2), help="Cores for the container (default: half)")
+    parser.add_argument("--jobs", type=int, default=max(2, os.cpu_count() - 4),
+                        help="Cores for the container (default: all but four, left to the desktop)")
     parser.add_argument("--memory", help="Memory ceiling for the container, such as 10g (default: none)")
     parser.add_argument("--dry-run", action="store_true", help="Build and verify, then restore the checkout instead of publishing")
     parser.add_argument("--resume", action="store_true", help="Skip fetch and merge: the work tree already carries the resolved patches")
@@ -132,28 +134,58 @@ def restore_checkout():
 
 
 def verify_build(image, mounts, upstream, rust, jobs, memory):
-    """Build the package, then hold it to clippy against the official source
-    and to the guard's Rust cases and the core routing test."""
-    docker(image, mounts, "/work/source", f"""
-python3 /repo/codex/model-guard/native/build.py --work-dir /work/build --official-package /official --jobs {jobs}
-lockfile=$(sha256sum /repo/codex/model-guard/native/0005-release-packaging.patch | cut -c1-16)
-baseline=/work/clippy-baseline-{upstream}-rust{rust}-$lockfile.json
-if [ ! -s "$baseline" ]; then
-  mkdir -p /work/clippy-baseline/source
-  git -C /work/build/source archive HEAD | tar -xf - -C /work/clippy-baseline/source
-  (cd /work/clippy-baseline/source && git apply --include=codex-rs/Cargo.lock /repo/codex/model-guard/native/0005-release-packaging.patch)
-  (cd /work/clippy-baseline/source/codex-rs && CARGO_TARGET_DIR=/work/clippy-baseline/target cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/clippy-baseline/clippy.json || true)
-  python3 /repo/codex/model-guard/native/clippy_gate.py --verify /work/clippy-baseline/clippy.json
-  mv /work/clippy-baseline/clippy.json "$baseline"
-  rm -rf /work/clippy-baseline
+    """Build the package while clippy and the guard's Rust cases run beside it.
+
+    The three are separate builds with target directories of their own, run at
+    once so that each uses the cores the others leave idle (the release link,
+    the large crates that compile alone). They check the work tree's patched
+    source, which is the source the package build applies. Clippy judges the
+    patches against the official source and shares its target directory with
+    that baseline run, so the dependencies compile once for both."""
+    docker(image, mounts, "/work", f"""
+mkdir -p /work/checks/source
+git -C /work/source archive HEAD | tar -xf - -C /work/checks/source
+python3 /repo/codex/model-guard/native/build.py --work-dir /work/build --official-package /official --jobs {jobs} > /work/checks/package.log 2>&1 &
+package=$!
+(
+  set -e
+  export CARGO_TARGET_DIR=/work/checks/clippy-target
+  lockfile=$(sha256sum /repo/codex/model-guard/native/0005-release-packaging.patch | cut -c1-16)
+  baseline=/work/clippy-baseline-{upstream}-rust{rust}-$lockfile.json
+  if [ ! -s "$baseline" ]; then
+    mkdir -p /work/checks/official
+    git -C /work/source archive {upstream} | tar -xf - -C /work/checks/official
+    (cd /work/checks/official && git apply --include=codex-rs/Cargo.lock /repo/codex/model-guard/native/0005-release-packaging.patch)
+    (cd /work/checks/official/codex-rs && cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/checks/official-clippy.json || true)
+    python3 /repo/codex/model-guard/native/clippy_gate.py --verify /work/checks/official-clippy.json
+    mv /work/checks/official-clippy.json "$baseline"
+  fi
+  cd /work/checks/source/codex-rs
+  cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/checks/clippy.json || true
+  python3 /repo/codex/model-guard/native/clippy_gate.py "$baseline" /work/checks/clippy.json
+) > /work/checks/clippy.log 2>&1 &
+clippy=$!
+(
+  set -e
+  cd /work/checks/source/codex-rs
+  export CARGO_TARGET_DIR=/work/checks/test-target INSTA_WORKSPACE_ROOT=/work/checks/source/codex-rs RUST_MIN_STACK=16777216
+  cargo test --locked -p codex-core -j {jobs} --lib -- model_guard
+  cargo test --locked -p codex-core -j {jobs} --test all -- model_guard model_routing
+  cargo test --locked -p codex-tui -j {jobs} --lib -- native_guard model_guard
+) > /work/checks/tests.log 2>&1 &
+tests=$!
+failed=""
+wait $package || failed="$failed package"
+wait $clippy || failed="$failed clippy"
+wait $tests || failed="$failed tests"
+for step in package clippy tests; do
+  echo "=== $step"
+  cat /work/checks/$step.log
+done
+if [ -n "$failed" ]; then
+  echo "failed:$failed"
+  exit 1
 fi
-cd /work/build/source/codex-rs
-export CARGO_TARGET_DIR=/work/build/target INSTA_WORKSPACE_ROOT=/work/build/source/codex-rs RUST_MIN_STACK=16777216
-cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/build/clippy.json || true
-python3 /repo/codex/model-guard/native/clippy_gate.py "$baseline" /work/build/clippy.json
-cargo test --locked -p codex-core -j {jobs} --lib -- model_guard
-cargo test --locked -p codex-core -j {jobs} --test all -- model_guard model_routing
-cargo test --locked -p codex-tui -j {jobs} --lib -- native_guard model_guard
 """, jobs, memory)
 
 
@@ -178,7 +210,11 @@ def build_and_publish(args, tag, codex_version):
     print(f"Codex {codex_version} at {upstream}, Rust {rust}, {args.jobs} cores")
 
     (work / "target").mkdir(exist_ok=True)
-    mounts = {str(REPO): "/repo", str(work): "/work", str(official): "/official:ro"}
+    # Downloaded crates outlive a release, so the next one fetches only what changed.
+    cargo = {str(CARGO_CACHE / part): f"/usr/local/cargo/{part}" for part in ("registry", "git")}
+    for host in cargo:
+        Path(host).mkdir(parents=True, exist_ok=True)
+    mounts = {str(REPO): "/repo", str(work): "/work", str(official): "/official:ro", **cargo}
     version = f" --version {args.version}" if args.version else ""
     changes = ""
     if args.changes:
@@ -197,8 +233,9 @@ python3 /repo/codex/model-guard/native/rebase.py finish --source /work/source --
     if verified.is_file() and json.loads(verified.read_text()) == identity:
         print(f"Reusing the verified build of model-guard {identity['plugin_version']} in {build}")
     else:
-        if build.exists():
-            shutil.rmtree(build)
+        for earlier in (build, work / "checks"):
+            if earlier.exists():
+                shutil.rmtree(earlier)
         verify_build(image, mounts, upstream, rust, args.jobs, args.memory)
         verified.write_text(json.dumps(identity, indent=2) + "\n")
 

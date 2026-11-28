@@ -119,8 +119,8 @@ def ask_claude(tag, work, args, code, log):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--jobs", default=str(max(2, (os.cpu_count() or 2) // 2)),
-                        help="Cores for the build container (default: half)")
+    parser.add_argument("--jobs", default=str(max(2, (os.cpu_count() or 2) - 4)),
+                        help="Cores for the build container (default: all but four, left to the desktop)")
     parser.add_argument("--memory", help="Memory ceiling for the build container, such as 96g (default: none)")
     parser.add_argument("--attempts", type=int, default=5, help="Release runs before giving up for the day")
     parser.add_argument("--agent-timeout", type=int, default=3 * 3600, help="Seconds Claude Code gets per failure")
