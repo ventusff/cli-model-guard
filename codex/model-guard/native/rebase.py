@@ -68,11 +68,17 @@ def release():
     return json.loads((HERE / "release.json").read_text())
 
 
-def plugin_version():
-    for line in (PLUGIN / "model_guard/__init__.py").read_text().splitlines():
-        if line.startswith("__version__"):
-            return line.split("=", 1)[1].strip().strip("\"'")
-    raise RuntimeError("model_guard/__init__.py names no version")
+def version_key(version):
+    return tuple(int(part) for part in version.split("."))
+
+
+def file_version(path, template):
+    """The version a VERSION_FILES entry states now; the Claude and Codex places can differ."""
+    prefix, suffix = template.split("{old}")
+    match = re.search(re.escape(prefix) + r"(\d+\.\d+\.\d+)" + re.escape(suffix), (REPO / path).read_text())
+    if match is None:
+        raise RuntimeError(f"{path} states no version")
+    return match.group(1)
 
 
 def bump_minor(version):
@@ -215,7 +221,8 @@ def finish(args):
     regenerate_schemas(source, cargo_env)
     write_patches(source)
 
-    old_version = plugin_version()
+    stated = {path: file_version(path, old) for path, (old, _) in VERSION_FILES.items()}
+    old_version = max(stated.values(), key=version_key)
     new_version = args.version or bump_minor(old_version)
     current = dict(previous)
     current.update({
@@ -229,7 +236,7 @@ def finish(args):
     (HERE / "release.json").write_text(json.dumps(current, indent=2) + "\n")
 
     for path, (old, new) in VERSION_FILES.items():
-        replace_in(path, [(old.format(old=old_version), new.format(new=new_version))])
+        replace_in(path, [(old.format(old=stated[path]), new.format(new=new_version))])
     prose = [(previous["codex_version"], codex_version), (previous["upstream_commit"], upstream_commit),
              (f"rust:{previous['rust_version']}-bookworm", f"rust:{toolchain}-bookworm"),
              (f"Rust {previous['rust_version']}", f"Rust {toolchain}")]
