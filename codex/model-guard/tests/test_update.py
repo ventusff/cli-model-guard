@@ -95,11 +95,12 @@ class UpdateTests(unittest.TestCase):
             entry.symlink_to(native)
             (guard / "install.json").write_text(json.dumps({"version": __version__, "entry": str(entry), "native_binary": str(native), "upstream_commit": "same"}))
             source = plugin_source(home / "source", __version__, "0.155.1", "same")
-            with patch.dict(os.environ, {"MODEL_GUARD_CODEX_HOME": str(guard), "CODEX_HOME": str(home / "codex")}), patch("model_guard.update.install_official") as official, patch("sys.stdout", new_callable=io.StringIO) as out:
+            with patch.dict(os.environ, {"MODEL_GUARD_CODEX_HOME": str(guard), "CODEX_HOME": str(home / "codex")}), patch("model_guard.update.install_official") as official, patch("model_guard.update.latest_official_version", return_value="0.160.0"), patch("sys.stdout", new_callable=io.StringIO) as out:
                 self.assertEqual(update.update(source), 0)
             official.assert_not_called()
             self.assertFalse((source / "scripts/argv.json").exists())
             self.assertIn("already installed and active", out.getvalue())
+            self.assertIn("Official Codex 0.160.0 is out", out.getvalue())
 
     def test_fetch_source_finds_the_codex_plugin_inside_the_repository_archive(self):
         with tempfile.TemporaryDirectory() as temporary:

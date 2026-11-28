@@ -2,7 +2,7 @@ name: Codex upstream watch
 
 # The native Codex package tracks one official release. This job only watches:
 # it notices the next stable release, checks whether the source patches still
-# merge onto it, and keeps one issue per upstream version with the result. The
+# merge onto it, and keeps one open issue with the result for the latest one. The
 # release itself is one local command on a maintainer's machine,
 # `codex/model-guard/native/release.py`, which does the merge, the build, the
 # checks and the publication there; nothing is compiled on GitHub.
@@ -54,11 +54,17 @@ jobs:
             echo "Schemas (0004) and the lockfile (0005) are regenerated for every release, so they are not checked."
           } > result.md
           cat result.md
-      - name: Keep one issue per upstream release
-        if: steps.compare.outputs.latest != steps.compare.outputs.pinned
+      - name: Keep one open issue for the latest release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          open=$(gh issue list --state open --limit 100 --search '"the native package is on" in:title' --json number,title -q '.[] | select(.title | test("^Codex .* is out; the native package is on ")) | .number')
+          if [ "${{ steps.compare.outputs.latest }}" = "${{ steps.compare.outputs.pinned }}" ]; then
+            for number in $open; do
+              gh issue close "$number" --comment "The native package is on Codex ${{ steps.compare.outputs.pinned }}, upstream's latest stable release."
+            done
+            exit 0
+          fi
           title="Codex ${{ steps.compare.outputs.latest }} is out; the native package is on ${{ steps.compare.outputs.pinned }}"
           {
             echo "Upstream published \`rust-v${{ steps.compare.outputs.latest }}\` and \`native/release.json\` still pins ${{ steps.compare.outputs.pinned }}."
@@ -67,9 +73,12 @@ jobs:
             echo
             echo "Release it from a checkout on a machine with Docker: \`python3 codex/model-guard/native/release.py\` (add \`--dry-run\` to build and verify without publishing). When a patch conflicts, the command stops with the files listed; resolve them in its work tree, commit each patch under its own name, and run again with \`--resume\`."
           } > body.md
-          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ -n "$number" ]; then
-            gh issue edit "$number" --body-file body.md
+          keep=$(echo "$open" | head -1)
+          if [ -n "$keep" ]; then
+            gh issue edit "$keep" --title "$title" --body-file body.md
           else
             gh issue create --title "$title" --body-file body.md
           fi
+          for number in $(echo "$open" | tail -n +2); do
+            gh issue close "$number" --comment "Superseded by #$keep."
+          done

@@ -26,6 +26,7 @@ from .launcher import data_home
 SOURCE_URL = "https://github.com/ventusff/cli-model-guard/archive/refs/heads/main.tar.gz"
 PLUGIN_PATH = "codex/model-guard"
 OFFICIAL_INSTALLER = "https://chatgpt.com/codex/install.sh"
+OFFICIAL_LATEST = "https://api.github.com/repos/openai/codex/releases/latest"
 
 
 def fetch_source(destination):
@@ -58,6 +59,23 @@ def official_version():
         return json.loads(package.read_text()).get("version")
     except (OSError, ValueError):
         return None
+
+
+def latest_official_version():
+    """Upstream's latest stable Codex version, or None when GitHub does not answer."""
+    try:
+        with urllib.request.urlopen(OFFICIAL_LATEST, timeout=10) as response:
+            tag = json.load(response).get("tag_name", "")
+    except (OSError, ValueError):
+        return None
+    return tag.removeprefix("rust-v") or None
+
+
+def newer(version, than):
+    try:
+        return tuple(map(int, version.split("."))) > tuple(map(int, than.split(".")))
+    except ValueError:
+        return False
 
 
 def install_official(version):
@@ -99,6 +117,10 @@ def update(source=None, language=None):
             entry, state["native_binary"], f"{state.get('codex_version')}+model-guard.{state.get('version')}")
         if version == __version__ and state.get("upstream_commit") == release["upstream_commit"] and active:
             print(f"Model Guard {version} on Codex {release['codex_version']} is already installed and active.")
+            latest = latest_official_version()
+            if latest and newer(latest, release["codex_version"]):
+                print(f"Official Codex {latest} is out. The Model Guard build follows official Codex one release at a time; "
+                      f"this machine moves to {latest} with the first Model Guard release built on it.")
             return 0
         if official_version() != release["codex_version"]:
             print(f"Installing official Codex {release['codex_version']} first.", flush=True)
