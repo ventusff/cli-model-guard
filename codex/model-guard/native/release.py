@@ -148,33 +148,41 @@ def restore_checkout():
 def verify_build(image, mounts, upstream, rust, jobs, memory):
     """Build the package while clippy and the guard's Rust cases run beside it.
 
-    The three are separate builds with target directories of their own, run at
+    Each is a separate build with a target directory of its own, all run at
     once so that each uses the cores the others leave idle (the release link,
     the large crates that compile alone). They check the work tree's patched
     source, which is the source the package build applies. Clippy judges the
-    patches against the official source and shares its target directory with
-    that baseline run, so the dependencies compile once for both."""
+    patches against a clippy run on the official source, made once per Codex
+    release, Rust version and lockfile. The official and patched trees never
+    share a target directory: Cargo keys workspace crates by their path within
+    the workspace, and both trees carry commit-time mtimes, so the second run
+    would replay the first one's results."""
     docker(image, mounts, "/work", f"""
 mkdir -p /work/checks/source
 git -C /work/source archive HEAD | tar -xf - -C /work/checks/source
+lockfile=$(sha256sum /repo/codex/model-guard/native/0005-release-packaging.patch | cut -c1-16)
+baseline=/work/clippy-baseline-{upstream}-rust{rust}-$lockfile.json
+steps="package clippy tests"
 python3 /repo/codex/model-guard/native/build.py --work-dir /work/build --official-package /official --source-repository /work/source --jobs {jobs} > /work/checks/package.log 2>&1 &
 package=$!
-(
-  set -e
-  export CARGO_TARGET_DIR=/work/checks/clippy-target
-  lockfile=$(sha256sum /repo/codex/model-guard/native/0005-release-packaging.patch | cut -c1-16)
-  baseline=/work/clippy-baseline-{upstream}-rust{rust}-$lockfile.json
-  if [ ! -s "$baseline" ]; then
+if [ ! -s "$baseline" ]; then
+  steps="official $steps"
+  (
+    set -e
     mkdir -p /work/checks/official
     git -C /work/source archive {upstream} | tar -xf - -C /work/checks/official
-    (cd /work/checks/official && git apply --include=codex-rs/Cargo.lock /repo/codex/model-guard/native/0005-release-packaging.patch)
-    (cd /work/checks/official/codex-rs && cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/checks/official-clippy.json || true)
+    cd /work/checks/official
+    git apply --include=codex-rs/Cargo.lock /repo/codex/model-guard/native/0005-release-packaging.patch
+    cd codex-rs
+    CARGO_TARGET_DIR=/work/checks/official-target cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/checks/official-clippy.json || true
     python3 /repo/codex/model-guard/native/clippy_gate.py --verify /work/checks/official-clippy.json
     mv /work/checks/official-clippy.json "$baseline"
-  fi
+  ) > /work/checks/official.log 2>&1 &
+  official=$!
+fi
+(
   cd /work/checks/source/codex-rs
-  cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/checks/clippy.json || true
-  python3 /repo/codex/model-guard/native/clippy_gate.py "$baseline" /work/checks/clippy.json
+  CARGO_TARGET_DIR=/work/checks/clippy-target cargo clippy --locked -p codex-tui --tests -j {jobs} --message-format=json > /work/checks/clippy.json || true
 ) > /work/checks/clippy.log 2>&1 &
 clippy=$!
 (
@@ -187,9 +195,15 @@ clippy=$!
 tests=$!
 failed=""
 wait $package || failed="$failed package"
+if [ -n "${{official:-}}" ]; then
+  wait $official || failed="$failed official"
+fi
 wait $clippy || failed="$failed clippy"
 wait $tests || failed="$failed tests"
-for step in package clippy tests; do
+if [ -s "$baseline" ]; then
+  python3 /repo/codex/model-guard/native/clippy_gate.py "$baseline" /work/checks/clippy.json >> /work/checks/clippy.log 2>&1 || failed="$failed clippy"
+fi
+for step in $steps; do
   echo "=== $step"
   cat /work/checks/$step.log
 done
