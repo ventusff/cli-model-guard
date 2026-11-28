@@ -1,5 +1,5 @@
 diff --git a/codex-rs/app-server-protocol/src/protocol/common.rs b/codex-rs/app-server-protocol/src/protocol/common.rs
-index a1c6feec..241557e4 100644
+index a1c6fee..241557e 100644
 --- a/codex-rs/app-server-protocol/src/protocol/common.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/common.rs
 @@ -737,6 +737,17 @@ client_request_definitions! {
@@ -32,7 +32,7 @@ index a1c6feec..241557e4 100644
      AuthRecoveryStarted => "modelProvider/authRecoveryStarted" (v2::AuthRecoveryNotification),
      AuthRecoveryCompleted => "modelProvider/authRecoveryCompleted" (v2::AuthRecoveryNotification),
 diff --git a/codex-rs/app-server-protocol/src/protocol/v2/model.rs b/codex-rs/app-server-protocol/src/protocol/v2/model.rs
-index fd7c1ca8..8e2528e7 100644
+index fd7c1ca..8e2528e 100644
 --- a/codex-rs/app-server-protocol/src/protocol/v2/model.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/v2/model.rs
 @@ -8,6 +8,8 @@ use codex_protocol::openai_models::ModelAccessPrograms as CoreModelAccessProgram
@@ -128,7 +128,7 @@ index fd7c1ca8..8e2528e7 100644
  #[serde(rename_all = "camelCase")]
  #[ts(export_to = "v2/")]
 diff --git a/codex-rs/app-server/src/bespoke_event_handling.rs b/codex-rs/app-server/src/bespoke_event_handling.rs
-index 5dfbfab6..7426774e 100644
+index 5dfbfab..7426774 100644
 --- a/codex-rs/app-server/src/bespoke_event_handling.rs
 +++ b/codex-rs/app-server/src/bespoke_event_handling.rs
 @@ -425,6 +425,31 @@ pub(crate) async fn apply_bespoke_event_handling(
@@ -164,7 +164,7 @@ index 5dfbfab6..7426774e 100644
              let notification = ModelVerificationNotification {
                  thread_id: conversation_id.to_string(),
 diff --git a/codex-rs/app-server/src/message_processor.rs b/codex-rs/app-server/src/message_processor.rs
-index 0e9354b1..b325342e 100644
+index 0e9354b..b325342 100644
 --- a/codex-rs/app-server/src/message_processor.rs
 +++ b/codex-rs/app-server/src/message_processor.rs
 @@ -1594,6 +1594,11 @@ impl MessageProcessor {
@@ -180,7 +180,7 @@ index 0e9354b1..b325342e 100644
                  self.thread_processor.thread_memory_mode_set(params).await
              }
 diff --git a/codex-rs/app-server/src/notification_media.rs b/codex-rs/app-server/src/notification_media.rs
-index 85f5b750..2000a493 100644
+index 85f5b75..2000a49 100644
 --- a/codex-rs/app-server/src/notification_media.rs
 +++ b/codex-rs/app-server/src/notification_media.rs
 @@ -114,6 +114,8 @@ pub(crate) fn without_notification_media(notification: ServerNotification) -> Se
@@ -193,7 +193,7 @@ index 85f5b750..2000a493 100644
          | ServerNotification::AuthRecoveryStarted(_)
          | ServerNotification::AuthRecoveryCompleted(_)
 diff --git a/codex-rs/app-server/src/request_processors/thread_processor.rs b/codex-rs/app-server/src/request_processors/thread_processor.rs
-index 7c9cded4..407acebc 100644
+index 7c9cded..407aceb 100644
 --- a/codex-rs/app-server/src/request_processors/thread_processor.rs
 +++ b/codex-rs/app-server/src/request_processors/thread_processor.rs
 @@ -904,6 +904,42 @@ impl ThreadRequestProcessor {
@@ -240,7 +240,7 @@ index 7c9cded4..407acebc 100644
          &self,
      ) -> Result<Option<ClientResponsePayload>, JSONRPCErrorError> {
 diff --git a/codex-rs/codex-api/src/common.rs b/codex-rs/codex-api/src/common.rs
-index f0967efe..7c0294fc 100644
+index f0967ef..7c0294f 100644
 --- a/codex-rs/codex-api/src/common.rs
 +++ b/codex-rs/codex-api/src/common.rs
 @@ -208,6 +208,10 @@ pub enum ResponseEvent {
@@ -255,7 +255,7 @@ index f0967efe..7c0294fc 100644
      ModelVerifications(Vec<ModelVerification>),
      /// Emitted when the server includes moderation metadata for first-party turn presentation.
 diff --git a/codex-rs/codex-api/src/endpoint/responses_websocket.rs b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-index af2786b6..e2cc4797 100644
+index af2786b..e2cc479 100644
 --- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
 +++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
 @@ -868,6 +868,7 @@ async fn run_websocket_response_stream(
@@ -290,7 +290,7 @@ index af2786b6..e2cc4797 100644
                      let _ = tx_event.send(Ok(metadata_event)).await;
                  }
 diff --git a/codex-rs/codex-api/src/sse/responses.rs b/codex-rs/codex-api/src/sse/responses.rs
-index 5cf63ecd..0e94e3ad 100644
+index 5cf63ec..0e94e3a 100644
 --- a/codex-rs/codex-api/src/sse/responses.rs
 +++ b/codex-rs/codex-api/src/sse/responses.rs
 @@ -213,6 +213,16 @@ impl ResponsesStreamEvent {
@@ -370,7 +370,7 @@ index 5cf63ecd..0e94e3ad 100644
                  response_id,
                  token_usage: None,
 diff --git a/codex-rs/core/src/client.rs b/codex-rs/core/src/client.rs
-index 9fa408ad..e853d9af 100644
+index 9fa408a..e853d9a 100644
 --- a/codex-rs/core/src/client.rs
 +++ b/codex-rs/core/src/client.rs
 @@ -132,6 +132,8 @@ use crate::client_common::Prompt;
@@ -535,7 +535,7 @@ index 9fa408ad..e853d9af 100644
                              item.set_id(item.id_prefix().map(item_id_generator.as_ref()));
 diff --git a/codex-rs/core/src/client_routing.rs b/codex-rs/core/src/client_routing.rs
 new file mode 100644
-index 00000000..db002ba6
+index 0000000..db002ba
 --- /dev/null
 +++ b/codex-rs/core/src/client_routing.rs
 @@ -0,0 +1,108 @@
@@ -648,7 +648,7 @@ index 00000000..db002ba6
 +        .await;
 +}
 diff --git a/codex-rs/core/src/client_tests.rs b/codex-rs/core/src/client_tests.rs
-index f3668730..98468bdc 100644
+index f366873..98468bd 100644
 --- a/codex-rs/core/src/client_tests.rs
 +++ b/codex-rs/core/src/client_tests.rs
 @@ -1798,6 +1798,7 @@ async fn untraced_http_stream_releases_completed_output_before_response_ends() {
@@ -700,7 +700,7 @@ index f3668730..98468bdc 100644
      .into_raw_stream()?;
      let mut delivered = Vec::new();
 diff --git a/codex-rs/core/src/guardian/response_resampling.rs b/codex-rs/core/src/guardian/response_resampling.rs
-index 3750c826..62517201 100644
+index 3750c82..6251720 100644
 --- a/codex-rs/core/src/guardian/response_resampling.rs
 +++ b/codex-rs/core/src/guardian/response_resampling.rs
 @@ -98,6 +98,7 @@ impl ResponseResampling {
@@ -712,7 +712,7 @@ index 3750c826..62517201 100644
              | ResponseEvent::TurnModerationMetadata(_)
              | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/src/lib.rs b/codex-rs/core/src/lib.rs
-index d9d87c6e..ecb57cd7 100644
+index d9d87c6..ecb57cd 100644
 --- a/codex-rs/core/src/lib.rs
 +++ b/codex-rs/core/src/lib.rs
 @@ -9,6 +9,7 @@ mod apply_patch;
@@ -725,7 +725,7 @@ index d9d87c6e..ecb57cd7 100644
  mod realtime_conversation;
 diff --git a/codex-rs/core/src/model_guard.rs b/codex-rs/core/src/model_guard.rs
 new file mode 100644
-index 00000000..494dceb5
+index 0000000..494dceb
 --- /dev/null
 +++ b/codex-rs/core/src/model_guard.rs
 @@ -0,0 +1,414 @@
@@ -1145,7 +1145,7 @@ index 00000000..494dceb5
 +mod tests;
 diff --git a/codex-rs/core/src/model_guard_tests.rs b/codex-rs/core/src/model_guard_tests.rs
 new file mode 100644
-index 00000000..db0fac71
+index 0000000..db0fac7
 --- /dev/null
 +++ b/codex-rs/core/src/model_guard_tests.rs
 @@ -0,0 +1,274 @@
@@ -1424,7 +1424,7 @@ index 00000000..db0fac71
 +    assert!(admit(thread, "gpt-reserve").is_ok());
 +}
 diff --git a/codex-rs/core/src/realtime_conversation.rs b/codex-rs/core/src/realtime_conversation.rs
-index 513174c4..b4ecb8bb 100644
+index 513174c..b4ecb8b 100644
 --- a/codex-rs/core/src/realtime_conversation.rs
 +++ b/codex-rs/core/src/realtime_conversation.rs
 @@ -1684,7 +1684,11 @@ pub(crate) async fn handle_start(
@@ -1441,7 +1441,7 @@ index 513174c4..b4ecb8bb 100644
          Err(err) => {
              error!("failed to prepare realtime conversation: {err}");
 diff --git a/codex-rs/core/src/responses_retry.rs b/codex-rs/core/src/responses_retry.rs
-index a0919ac4..e5610046 100644
+index a0919ac..e561004 100644
 --- a/codex-rs/core/src/responses_retry.rs
 +++ b/codex-rs/core/src/responses_retry.rs
 @@ -40,6 +40,7 @@ pub(crate) fn is_terminal_sampling_outcome(error: &CodexErr) -> bool {
@@ -1453,7 +1453,7 @@ index a0919ac4..e5610046 100644
  }
  
 diff --git a/codex-rs/core/src/session/session.rs b/codex-rs/core/src/session/session.rs
-index 8d72ed11..569fbe3e 100644
+index 8d72ed1..569fbe3 100644
 --- a/codex-rs/core/src/session/session.rs
 +++ b/codex-rs/core/src/session/session.rs
 @@ -965,6 +965,36 @@ impl Session {
@@ -1502,7 +1502,7 @@ index 8d72ed11..569fbe3e 100644
              // Once tracing starts, startup cleanup must own the session before the next await.
              let rollout_thread_trace = if matches!(
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index f3b2ec7b..e214b6bd 100644
+index f3b2ec7..e214b6b 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
 @@ -1727,18 +1727,25 @@ async fn maybe_run_previous_model_inline_compact(
@@ -1561,7 +1561,7 @@ index f3b2ec7b..e214b6bd 100644
                  if !turn_context
                      .model_verification_emitted
 diff --git a/codex-rs/core/src/tasks/review.rs b/codex-rs/core/src/tasks/review.rs
-index 0943f281..080d5cfa 100644
+index 0943f28..080d5cf 100644
 --- a/codex-rs/core/src/tasks/review.rs
 +++ b/codex-rs/core/src/tasks/review.rs
 @@ -163,6 +163,8 @@ async fn process_review_events(
@@ -1574,7 +1574,7 @@ index 0943f281..080d5cfa 100644
                  // Parse review output from the last agent message (if present).
                  let out = task_complete
 diff --git a/codex-rs/core/src/turn_timing.rs b/codex-rs/core/src/turn_timing.rs
-index 12b3a4c1..98ec9787 100644
+index 12b3a4c..98ec978 100644
 --- a/codex-rs/core/src/turn_timing.rs
 +++ b/codex-rs/core/src/turn_timing.rs
 @@ -536,6 +536,7 @@ fn response_event_records_turn_ttft(event: &ResponseEvent) -> bool {
@@ -1586,7 +1586,7 @@ index 12b3a4c1..98ec9787 100644
          | ResponseEvent::TurnModerationMetadata(_)
          | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/tests/suite/mod.rs b/codex-rs/core/tests/suite/mod.rs
-index 8403ded4..6bf6308c 100644
+index 8403ded..6bf6308 100644
 --- a/codex-rs/core/tests/suite/mod.rs
 +++ b/codex-rs/core/tests/suite/mod.rs
 @@ -155,10 +155,12 @@ mod mcp_tool_cache;
@@ -1604,7 +1604,7 @@ index 8403ded4..6bf6308c 100644
  mod model_visible_layout;
 diff --git a/codex-rs/core/tests/suite/model_guard.rs b/codex-rs/core/tests/suite/model_guard.rs
 new file mode 100644
-index 00000000..76ec185e
+index 0000000..76ec185
 --- /dev/null
 +++ b/codex-rs/core/tests/suite/model_guard.rs
 @@ -0,0 +1,258 @@
@@ -1868,7 +1868,7 @@ index 00000000..76ec185e
 +}
 diff --git a/codex-rs/core/tests/suite/model_routing.rs b/codex-rs/core/tests/suite/model_routing.rs
 new file mode 100644
-index 00000000..409284bf
+index 0000000..409284b
 --- /dev/null
 +++ b/codex-rs/core/tests/suite/model_routing.rs
 @@ -0,0 +1,93 @@
@@ -1966,7 +1966,7 @@ index 00000000..409284bf
 +    Ok(())
 +}
 diff --git a/codex-rs/otel/src/events/session_telemetry.rs b/codex-rs/otel/src/events/session_telemetry.rs
-index 14ad832d..4d555726 100644
+index 14ad832..4d55572 100644
 --- a/codex-rs/otel/src/events/session_telemetry.rs
 +++ b/codex-rs/otel/src/events/session_telemetry.rs
 @@ -1478,6 +1478,7 @@ impl SessionTelemetry {
@@ -1978,7 +1978,7 @@ index 14ad832d..4d555726 100644
              ResponseEvent::TurnModerationMetadata(_) => "turn_moderation_metadata".into(),
              ResponseEvent::GuardianAssessment(_) => "guardian_assessment".into(),
 diff --git a/codex-rs/protocol/src/error.rs b/codex-rs/protocol/src/error.rs
-index d2703714..2f7d18e0 100644
+index d270371..2f7d18e 100644
 --- a/codex-rs/protocol/src/error.rs
 +++ b/codex-rs/protocol/src/error.rs
 @@ -268,6 +268,10 @@ pub enum CodexErrorDetails {
@@ -2009,7 +2009,7 @@ index d2703714..2f7d18e0 100644
              | CodexErrorDetails::QuotaExceeded
              | CodexErrorDetails::APISpendLimitExceeded(_)
 diff --git a/codex-rs/protocol/src/protocol.rs b/codex-rs/protocol/src/protocol.rs
-index 2172f638..19128cc2 100644
+index 2172f63..19128cc 100644
 --- a/codex-rs/protocol/src/protocol.rs
 +++ b/codex-rs/protocol/src/protocol.rs
 @@ -1603,6 +1603,13 @@ pub enum EventMsg {
@@ -2072,7 +2072,7 @@ index 2172f638..19128cc2 100644
  #[serde(rename_all = "snake_case")]
  #[ts(rename_all = "snake_case")]
 diff --git a/codex-rs/rollout-trace/src/protocol_event.rs b/codex-rs/rollout-trace/src/protocol_event.rs
-index 60279d5a..147aaf62 100644
+index 60279d5..147aaf6 100644
 --- a/codex-rs/rollout-trace/src/protocol_event.rs
 +++ b/codex-rs/rollout-trace/src/protocol_event.rs
 @@ -373,6 +373,8 @@ pub(crate) fn tool_runtime_trace_event(event: &EventMsg) -> Option<ToolRuntimeTr
@@ -2094,7 +2094,7 @@ index 60279d5a..147aaf62 100644
          | EventMsg::TurnModerationMetadata(_)
          | EventMsg::ContextCompacted(_)
 diff --git a/codex-rs/rollout/src/policy.rs b/codex-rs/rollout/src/policy.rs
-index 61fab110..e4fa2a94 100644
+index 61fab11..e4fa2a9 100644
 --- a/codex-rs/rollout/src/policy.rs
 +++ b/codex-rs/rollout/src/policy.rs
 @@ -182,6 +182,8 @@ fn persisted_event_msg(

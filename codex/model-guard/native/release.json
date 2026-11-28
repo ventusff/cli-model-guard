@@ -1,5 +1,5 @@
 {
-  "plugin_version": "1.15.0",
+  "plugin_version": "1.16.0",
   "codex_version": "0.172.0",
   "upstream_repository": "https://github.com/openai/codex.git",
   "upstream_ref": "rust-v0.172.0",
@@ -9,27 +9,27 @@
   "patches": [
     {
       "file": "0001-routing-metadata.patch",
-      "sha256": "a11f7aa1bdaeded07511332c54a3411a0b939366e9432e1e1cbaa8ebcc462fae"
+      "sha256": "fcb8fce140390f81efff9cd45c9a71f703292a5cb5a60f9707767bbe8f210d2e"
     },
     {
       "file": "0002-native-status-line.patch",
-      "sha256": "8d55319c6ac83cf87f5593ead6ed7238d35292e88c938cae7783b745d6d30dee"
+      "sha256": "bf5d8fbfe86ba7cb673b51e3ea0ec11c8fa449db22258943a50e1556552c91a7"
     },
     {
       "file": "0003-native-status-line-tests.patch",
-      "sha256": "46ec8b13b85e23368d4fbae8ebe7b30090d1d9b721c91408ac97719b7e1a7944"
+      "sha256": "01b6ca143081fbcc23dca703e1d79a2cbe1eaa624287d4190ce38b7be6b33d25"
     },
     {
       "file": "0004-protocol-schemas.patch",
-      "sha256": "656911cdc68e0afbce40d46b082f12f38451eab190ff8b6b7efc89a9d0b8c15e"
+      "sha256": "d41918165d03efabb26b3bed06a5eda753490f13d0038ce5501a296cf0471640"
     },
     {
       "file": "0005-release-packaging.patch",
-      "sha256": "1f05f86511e624878189c7fe2a1ffcc210aaa769b27bd871322ada076904a729"
+      "sha256": "7f995de75f4325121a90e02342ead18488c622fe3c36d54c2d4aac6a2aa6c514"
     },
     {
       "file": "0006-update-hand-off.patch",
-      "sha256": "ea0009e2deef1feeefc3ea442ef2a7dde284ada786d6fe0e316baac49b6819c3"
+      "sha256": "0f7ebc4cedde7413414b04127358728619dbfd4e6f9f233669b93431a334f58e"
     }
   ],
   "helper_sha256": {
@@ -39,7 +39,7 @@
     "codex-path/rg": "e62198eb19b136b88c330af83647b5a962cb99b6b1f066758568f12de1974849",
     "codex-resources/voice/manifest.json": "f53738602e296bb803b20262923828296829506846bf4309ef9816f87260db4a"
   },
-  "sha256": "3d1755ba2fbbdd88600e6613995bffd7fc9419b04458a45b0523cc797c2d3979",
-  "url": "https://github.com/ventusff/cli-model-guard/releases/download/v1.15.0/model-guard-codex-linux-x86_64.tar.gz",
-  "binary_sha256": "33d093ddea663d1661379d29943e0060f6ace6a99ae6cac5e94d41f9ab474bc3"
+  "sha256": "7e9597e857459836775c97df3633ae94cf2ce866c3a2a69d57ae105fb650e882",
+  "url": "https://github.com/ventusff/cli-model-guard/releases/download/v1.16.0/model-guard-codex-linux-x86_64.tar.gz",
+  "binary_sha256": "927ff51c9b85281d5983ded53e2f58b74ccb55c18fad042385208f6c9308017f"
 }

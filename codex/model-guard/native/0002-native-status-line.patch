@@ -1,5 +1,5 @@
 diff --git a/codex-rs/app-server-client/src/lib.rs b/codex-rs/app-server-client/src/lib.rs
-index f2ec8661..c2903180 100644
+index f2ec866..c290318 100644
 --- a/codex-rs/app-server-client/src/lib.rs
 +++ b/codex-rs/app-server-client/src/lib.rs
 @@ -108,6 +108,10 @@ pub mod legacy_core {
@@ -14,7 +14,7 @@ index f2ec8661..c2903180 100644
  
  const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
 diff --git a/codex-rs/tui/src/app.rs b/codex-rs/tui/src/app.rs
-index 766afaa4..e53990e4 100644
+index 766afaa..e53990e 100644
 --- a/codex-rs/tui/src/app.rs
 +++ b/codex-rs/tui/src/app.rs
 @@ -210,6 +210,7 @@ pub(crate) mod agents_overview_discovery;
@@ -26,7 +26,7 @@ index 766afaa4..e53990e4 100644
  mod activity_groups;
  mod app_server_event_targets;
 diff --git a/codex-rs/tui/src/app/app_server_event_targets.rs b/codex-rs/tui/src/app/app_server_event_targets.rs
-index 34e923a0..0cf2a2d4 100644
+index 34e923a..0cf2a2d 100644
 --- a/codex-rs/tui/src/app/app_server_event_targets.rs
 +++ b/codex-rs/tui/src/app/app_server_event_targets.rs
 @@ -136,6 +136,12 @@ pub(super) fn server_notification_thread_target(
@@ -43,7 +43,7 @@ index 34e923a0..0cf2a2d4 100644
              Some(notification.thread_id.as_str())
          }
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index 1f85a4ed..02c8ecef 100644
+index 1f85a4e..02c8ece 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
 @@ -1467,6 +1467,12 @@ impl App {
@@ -91,20 +91,37 @@ index 1f85a4ed..02c8ecef 100644
                      self.on_apply_advanced_reasoning(model.as_str(), effort.clone());
                  if model_changed {
 diff --git a/codex-rs/tui/src/app/model_defaults.rs b/codex-rs/tui/src/app/model_defaults.rs
-index 7a8af3ac..30750ced 100644
+index 7a8af3a..ed05553 100644
 --- a/codex-rs/tui/src/app/model_defaults.rs
 +++ b/codex-rs/tui/src/app/model_defaults.rs
-@@ -195,6 +195,7 @@ impl App {
-                 }
-             }
+@@ -32,6 +32,7 @@ impl App {
+         {
+             return;
          }
 +        self.select_model_for_guard(app_server, &model).await;
-         let in_plan_mode = self.chat_widget.effective_collaboration_mode().mode == ModeKind::Plan;
-         let ultra = effort == Some(ReasoningEffort::Ultra);
-         let clear_default_ultra = self
+         let model_changed = self.chat_widget.current_model() != model
+             || self.chat_widget.current_collaboration_mode().model() != model;
+         if model_changed {
+@@ -149,10 +150,13 @@ impl App {
+         } else {
+             self.active_thread_reasoning_setting_update_params(effort.clone())
+         };
++        if params.as_ref().is_some_and(|params| params.permissions.is_some())
++            && self.reject_pending_permission_change()
++        {
++            return;
++        }
++        self.select_model_for_guard(app_server, &model).await;
+         if let Some(mut params) = params {
+-            if params.permissions.is_some() && self.reject_pending_permission_change() {
+-                return;
+-            }
+             params.effort = effort.clone();
+             params.collaboration_mode = Some(
+                 self.chat_widget
 diff --git a/codex-rs/tui/src/app/model_guard.rs b/codex-rs/tui/src/app/model_guard.rs
 new file mode 100644
-index 00000000..1d8e5391
+index 0000000..1d8e539
 --- /dev/null
 +++ b/codex-rs/tui/src/app/model_guard.rs
 @@ -0,0 +1,86 @@
@@ -195,7 +212,7 @@ index 00000000..1d8e5391
 +    }
 +}
 diff --git a/codex-rs/tui/src/app/safety_buffering.rs b/codex-rs/tui/src/app/safety_buffering.rs
-index 0dcf3940..eabba750 100644
+index 0dcf394..eabba75 100644
 --- a/codex-rs/tui/src/app/safety_buffering.rs
 +++ b/codex-rs/tui/src/app/safety_buffering.rs
 @@ -235,6 +235,11 @@ impl App {
@@ -211,7 +228,7 @@ index 0dcf3940..eabba750 100644
          if selected_profile.is_some() {
              self.adopt_inherited_server_selection();
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index e49a4396..57bf8a08 100644
+index e49a439..57bf8a0 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
 @@ -951,6 +951,15 @@ pub(crate) enum AppEvent {
@@ -231,7 +248,7 @@ index e49a4396..57bf8a08 100644
      OpenThreadGoalMenu {
          thread_id: ThreadId,
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index bbc8ca19..98a0c25b 100644
+index bbc8ca1..98a0c25 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
 @@ -408,6 +408,7 @@ pub(crate) mod statusline_state;
@@ -262,7 +279,7 @@ index bbc8ca19..98a0c25b 100644
              && matches!(
                  &op,
 diff --git a/codex-rs/tui/src/chatwidget/backend_banners.rs b/codex-rs/tui/src/chatwidget/backend_banners.rs
-index 1bff1eaf..80ae709b 100644
+index 1bff1ea..80ae709 100644
 --- a/codex-rs/tui/src/chatwidget/backend_banners.rs
 +++ b/codex-rs/tui/src/chatwidget/backend_banners.rs
 @@ -61,7 +61,10 @@ pub(super) struct BackendBannerState {
@@ -331,7 +348,7 @@ index 1bff1eaf..80ae709b 100644
          self.bottom_pane
              .dismiss_view_by_id(LUNA_RESERVE_RECOVERY_VIEW_ID);
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index 1e4a4cd4..69155007 100644
+index 1e4a4cd..6915500 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
 @@ -316,6 +316,7 @@ impl ChatWidget {
@@ -343,7 +360,7 @@ index 1e4a4cd4..69155007 100644
              current_goal_status: None,
              external_editor_state: ExternalEditorState::Closed,
 diff --git a/codex-rs/tui/src/chatwidget/input_submission.rs b/codex-rs/tui/src/chatwidget/input_submission.rs
-index 0a34081f..b7486905 100644
+index 0a34081..b748690 100644
 --- a/codex-rs/tui/src/chatwidget/input_submission.rs
 +++ b/codex-rs/tui/src/chatwidget/input_submission.rs
 @@ -234,6 +234,14 @@ impl ChatWidget {
@@ -363,7 +380,7 @@ index 0a34081f..b7486905 100644
          {
 diff --git a/codex-rs/tui/src/chatwidget/model_guard.rs b/codex-rs/tui/src/chatwidget/model_guard.rs
 new file mode 100644
-index 00000000..2f201f3d
+index 0000000..2f201f3
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/model_guard.rs
 @@ -0,0 +1,443 @@
@@ -812,7 +829,7 @@ index 00000000..2f201f3d
 +mod tests;
 diff --git a/codex-rs/tui/src/chatwidget/model_guard_display.rs b/codex-rs/tui/src/chatwidget/model_guard_display.rs
 new file mode 100644
-index 00000000..1f6c8c02
+index 0000000..1f6c8c0
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/model_guard_display.rs
 @@ -0,0 +1,406 @@
@@ -1223,7 +1240,7 @@ index 00000000..1f6c8c02
 +        .collect()
 +}
 diff --git a/codex-rs/tui/src/chatwidget/protocol.rs b/codex-rs/tui/src/chatwidget/protocol.rs
-index 937c51d3..1de38581 100644
+index 937c51d..1de3858 100644
 --- a/codex-rs/tui/src/chatwidget/protocol.rs
 +++ b/codex-rs/tui/src/chatwidget/protocol.rs
 @@ -30,6 +30,8 @@ impl ChatWidget {
@@ -1247,7 +1264,7 @@ index 937c51d3..1de38581 100644
                  self.on_app_server_model_verification(&notification.verifications)
              }
 diff --git a/codex-rs/tui/src/chatwidget/rate_limits.rs b/codex-rs/tui/src/chatwidget/rate_limits.rs
-index da615b8c..50d657d4 100644
+index da615b8..50d657d 100644
 --- a/codex-rs/tui/src/chatwidget/rate_limits.rs
 +++ b/codex-rs/tui/src/chatwidget/rate_limits.rs
 @@ -561,6 +561,9 @@ impl ChatWidget {
@@ -1269,7 +1286,7 @@ index da615b8c..50d657d4 100644
                  default_effort.clone(),
              )));
 diff --git a/codex-rs/tui/src/chatwidget/rendering.rs b/codex-rs/tui/src/chatwidget/rendering.rs
-index a32dca44..766e02d7 100644
+index a32dca4..766e02d 100644
 --- a/codex-rs/tui/src/chatwidget/rendering.rs
 +++ b/codex-rs/tui/src/chatwidget/rendering.rs
 @@ -363,7 +363,24 @@ impl ChatWidget {
@@ -1299,7 +1316,7 @@ index a32dca44..766e02d7 100644
                  RenderableItem::Owned(Box::new(self.quick_dial_hud()))
              } else if let Some((cycle, environment)) = self.visible_new_backend_control() {
 diff --git a/codex-rs/tui/src/chatwidget/replay.rs b/codex-rs/tui/src/chatwidget/replay.rs
-index 5cb2cae8..738abf0c 100644
+index 5cb2cae..738abf0 100644
 --- a/codex-rs/tui/src/chatwidget/replay.rs
 +++ b/codex-rs/tui/src/chatwidget/replay.rs
 @@ -174,6 +174,9 @@ impl ChatWidget {
@@ -1313,7 +1330,7 @@ index 5cb2cae8..738abf0c 100644
                  id: turn_id,
                  root_turn_id,
 diff --git a/codex-rs/tui/src/chatwidget/session_flow.rs b/codex-rs/tui/src/chatwidget/session_flow.rs
-index 5bd2a515..63df2813 100644
+index 5bd2a51..63df281 100644
 --- a/codex-rs/tui/src/chatwidget/session_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/session_flow.rs
 @@ -237,6 +237,7 @@ impl ChatWidget {
@@ -1325,7 +1342,7 @@ index 5bd2a515..63df2813 100644
              && self.should_prefetch_rate_limits()
              && (self.current_model() == crate::model_catalog::LUNA_RESERVE_MODEL
 diff --git a/codex-rs/tui/src/chatwidget/settings.rs b/codex-rs/tui/src/chatwidget/settings.rs
-index 81a70ea8..5d3fb29a 100644
+index 81a70ea..5d3fb29 100644
 --- a/codex-rs/tui/src/chatwidget/settings.rs
 +++ b/codex-rs/tui/src/chatwidget/settings.rs
 @@ -290,6 +290,9 @@ impl ChatWidget {
@@ -1339,7 +1356,7 @@ index 81a70ea8..5d3fb29a 100644
          self.account_plan = plan_type;
          self.quota_plan = None;
 diff --git a/codex-rs/tui/src/chatwidget/slash_dispatch.rs b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-index b4fd5e22..cc7f0a55 100644
+index b4fd5e2..cc7f0a5 100644
 --- a/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 +++ b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 @@ -337,6 +337,10 @@ impl ChatWidget {
@@ -1362,7 +1379,7 @@ index b4fd5e22..cc7f0a55 100644
              SlashCommand::Cd => {
                  self.dispatch_command_with_args(SlashCommand::Cd, "~".to_string(), Vec::new());
 diff --git a/codex-rs/tui/src/chatwidget/status_surfaces.rs b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-index 45ff5f1f..48e48726 100644
+index 45ff5f1..48e4872 100644
 --- a/codex-rs/tui/src/chatwidget/status_surfaces.rs
 +++ b/codex-rs/tui/src/chatwidget/status_surfaces.rs
 @@ -198,12 +198,43 @@ impl ChatWidget {
@@ -1434,7 +1451,7 @@ index 45ff5f1f..48e48726 100644
  ) -> Option<(&RateLimitWindowDisplay, bool)> {
      find_codex_window(snapshot, "weekly")
 diff --git a/codex-rs/tui/src/lib.rs b/codex-rs/tui/src/lib.rs
-index cb2bcc87..fc4e2b25 100644
+index cb2bcc8..fc4e2b2 100644
 --- a/codex-rs/tui/src/lib.rs
 +++ b/codex-rs/tui/src/lib.rs
 @@ -2600,6 +2600,7 @@ fn should_show_provider_setup_wizard(
@@ -1447,7 +1464,7 @@ index cb2bcc87..fc4e2b25 100644
  #[path = "lib_tests.rs"]
 diff --git a/codex-rs/tui/src/model_guard_server.rs b/codex-rs/tui/src/model_guard_server.rs
 new file mode 100644
-index 00000000..828ae4a6
+index 0000000..828ae4a
 --- /dev/null
 +++ b/codex-rs/tui/src/model_guard_server.rs
 @@ -0,0 +1,104 @@
@@ -1556,7 +1573,7 @@ index 00000000..828ae4a6
 +#[path = "model_guard_server_tests.rs"]
 +mod tests;
 diff --git a/codex-rs/tui/src/startup_orchestration.rs b/codex-rs/tui/src/startup_orchestration.rs
-index ce512530..a6e42b70 100644
+index ce51253..a6e42b7 100644
 --- a/codex-rs/tui/src/startup_orchestration.rs
 +++ b/codex-rs/tui/src/startup_orchestration.rs
 @@ -663,12 +663,27 @@ pub(super) async fn run_main_inner(

@@ -1,5 +1,5 @@
 diff --git a/codex-rs/tui/src/update_action.rs b/codex-rs/tui/src/update_action.rs
-index 7b3433e9..aadcc1c3 100644
+index 7b3433e..aadcc1c 100644
 --- a/codex-rs/tui/src/update_action.rs
 +++ b/codex-rs/tui/src/update_action.rs
 @@ -24,6 +24,9 @@ pub enum UpdateAction {
@@ -175,7 +175,7 @@ index 7b3433e9..aadcc1c3 100644
      fn maps_install_context_to_update_action() {
          let native_release_dir =
 diff --git a/codex-rs/tui/src/updates.rs b/codex-rs/tui/src/updates.rs
-index 9bbdf310..d570be0a 100644
+index 9bbdf31..d570be0 100644
 --- a/codex-rs/tui/src/updates.rs
 +++ b/codex-rs/tui/src/updates.rs
 @@ -60,6 +60,48 @@ pub fn get_upgrade_version(config: &Config) -> Option<String> {
