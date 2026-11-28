@@ -196,6 +196,54 @@ class NativeTerminalTests(unittest.TestCase):
                     finally:
                         terminal.close()
 
+    def test_a_model_chosen_with_slash_model_is_the_selection(self):
+        binary = os.environ["MODEL_GUARD_NATIVE_BIN"]
+        with fixture_dir("mg-native-select-") as temp, ResponsesFixture(None) as api:
+            base = Path(temp)
+            terminal = Terminal([binary, "--sandbox", "read-only", "--ask-for-approval", "never"], fixture_home(base, api), base)
+
+            def settle(seconds):
+                deadline = time.monotonic() + seconds
+                while time.monotonic() < deadline:
+                    terminal.poll()
+
+            def choose(scope_key, changes):
+                # The picker opens on the current model; the next entry is another one.
+                terminal.send(b"/model")
+                settle(1)
+                terminal.send(b"\r")
+                terminal.wait(lambda: "Select Model and Effort" in terminal.text())
+                terminal.send(b"\x1b[B")
+                settle(0.5)
+                terminal.send(b"\r")
+                terminal.wait(lambda: "Select Reasoning Level" in terminal.text())
+                terminal.send(scope_key)
+                terminal.wait(lambda: len(re.findall(r"Model changed to (\S+)", terminal.text())) == changes)
+                return re.findall(r"Model changed to (\S+)", terminal.text())[-1]
+
+            def prompt_reaches(model, text):
+                before = len(api.requests)
+                terminal.send(text.encode())
+                terminal.wait(lambda: text in terminal.text())
+                terminal.send(b"\r")
+                terminal.wait(lambda: any(request["model"] == model for request in api.requests[before:]))
+                settle(1)
+                self.assertNotIn("Model Guard holds this thread", terminal.text())
+                self.assertNotIn("STOPPED", terminal.text())
+
+            try:
+                terminal.wait(lambda: "selected gpt-6-astra" in terminal.text())
+                # Enter saves the choice as the default; it is the selection at once.
+                default_choice = choose(b"\r", changes=1)
+                self.assertNotEqual(default_choice, "gpt-6-astra")
+                prompt_reaches(default_choice, "First prompt after choosing.")
+                # `s` keeps the choice to this session; it is the selection too.
+                session_choice = choose(b"s", changes=2)
+                self.assertNotEqual(session_choice, default_choice)
+                prompt_reaches(session_choice, "Second prompt after choosing.")
+            finally:
+                terminal.close()
+
     def test_disclosed_route_difference_stops_the_turn(self):
         binary = os.environ["MODEL_GUARD_NATIVE_BIN"]
         with fixture_dir("mg-native-route-") as temp, ResponsesFixture("gpt-4o") as api:
