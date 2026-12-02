@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0 — 2026-12-02
+
+- **Codex: native build moved to official Codex 0.173.0** (`fcff6f6317b59220fa4a928b10c8f75cc706960d`): the source patches are rebased and the package ships that release's helpers.
+
 ## 1.16.0 — 2026-11-28
 
 - **Codex: a model chosen in the `/model` picker is the selection.** Choosing a model and reasoning level with Enter (saved as the default) told the guard nothing, so the next prompt on the new model was held with "the request named …, not the selected …". Both ways of choosing, Enter and `s` (this session only), now make the chosen model the selection before the thread's settings change, so no request of a running turn names the new model ahead of it.

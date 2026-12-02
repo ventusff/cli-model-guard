@@ -1,8 +1,8 @@
 diff --git a/codex-rs/app-server-client/src/lib.rs b/codex-rs/app-server-client/src/lib.rs
-index f2ec866..c290318 100644
+index 3f8a5ff..85b1a43 100644
 --- a/codex-rs/app-server-client/src/lib.rs
 +++ b/codex-rs/app-server-client/src/lib.rs
-@@ -108,6 +108,10 @@ pub mod legacy_core {
+@@ -104,6 +104,10 @@ pub mod legacy_core {
              pub use codex_core::config::edit::*;
          }
      }
@@ -43,10 +43,10 @@ index 34e923a..0cf2a2d 100644
              Some(notification.thread_id.as_str())
          }
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index 1f85a4e..02c8ece 100644
+index c7a0fd2..f6b60fe 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
-@@ -1467,6 +1467,12 @@ impl App {
+@@ -1493,6 +1493,12 @@ impl App {
                      return Ok(AppRunControl::Continue);
                  }
                  if self.active_thread_id == self.chat_widget.thread_id() {
@@ -59,7 +59,7 @@ index 1f85a4e..02c8ece 100644
                      if matches!(&op, AppCommand::UserTurn { .. })
                          && self.chat_widget.defer_pending_turn_for_luna_reserve()
                      {
-@@ -2177,6 +2183,14 @@ impl App {
+@@ -2203,6 +2209,14 @@ impl App {
                      self.refresh_rate_limits(app_server, origin);
                  }
              }
@@ -74,7 +74,7 @@ index 1f85a4e..02c8ece 100644
              AppEvent::ApplyBackendBannerFallback { thread_id } => {
                  if self.active_thread_id == Some(thread_id)
                      && self.chat_widget.thread_id() == Some(thread_id)
-@@ -2544,6 +2558,7 @@ impl App {
+@@ -2570,6 +2584,7 @@ impl App {
                  {
                      return Ok(AppRunControl::Continue);
                  }
@@ -82,7 +82,7 @@ index 1f85a4e..02c8ece 100644
                  let model_changed = self.chat_widget.current_model() != model
                      || self.chat_widget.current_collaboration_mode().model() != model;
                  if model_changed {
-@@ -2803,6 +2818,7 @@ impl App {
+@@ -2829,6 +2844,7 @@ impl App {
                  }
                  let model_changed = self.chat_widget.current_model() != model
                      || self.chat_widget.current_collaboration_mode().model() != model;
@@ -228,10 +228,10 @@ index 0dcf394..eabba75 100644
          if selected_profile.is_some() {
              self.adopt_inherited_server_selection();
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index e49a439..57bf8a0 100644
+index d26a373..c496e8a 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
-@@ -951,6 +951,15 @@ pub(crate) enum AppEvent {
+@@ -952,6 +952,15 @@ pub(crate) enum AppEvent {
          thread_id: ThreadId,
      },
  
@@ -1286,10 +1286,10 @@ index da615b8..50d657d 100644
                  default_effort.clone(),
              )));
 diff --git a/codex-rs/tui/src/chatwidget/rendering.rs b/codex-rs/tui/src/chatwidget/rendering.rs
-index a32dca4..766e02d 100644
+index c64ac1a..5edacb9 100644
 --- a/codex-rs/tui/src/chatwidget/rendering.rs
 +++ b/codex-rs/tui/src/chatwidget/rendering.rs
-@@ -363,7 +363,24 @@ impl ChatWidget {
+@@ -370,7 +370,24 @@ impl ChatWidget {
              options.textarea_right_reserve = right_reserve;
              options.separate_status_line = options.command_popup_placement
                  != crate::bottom_pane::CommandPopupPlacement::AboveComposer;
@@ -1356,10 +1356,10 @@ index 81a70ea..5d3fb29 100644
          self.account_plan = plan_type;
          self.quota_plan = None;
 diff --git a/codex-rs/tui/src/chatwidget/slash_dispatch.rs b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-index b4fd5e2..cc7f0a5 100644
+index f9d1ccb..509edf7 100644
 --- a/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 +++ b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-@@ -337,6 +337,10 @@ impl ChatWidget {
+@@ -338,6 +338,10 @@ impl ChatWidget {
                      self.add_error_message(PARENT_OWNED_INPUT_MESSAGE.to_string());
                      return;
                  }
@@ -1370,7 +1370,7 @@ index b4fd5e2..cc7f0a5 100644
                  self.clear_token_usage();
                  if !self.bottom_pane.is_task_running() {
                      self.bottom_pane.set_task_running(/*running*/ true);
-@@ -555,6 +559,7 @@ impl ChatWidget {
+@@ -556,6 +560,7 @@ impl ChatWidget {
                          /*refreshing_rate_limits*/ false, /*request_id*/ None,
                      );
                  }
