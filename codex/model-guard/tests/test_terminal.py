@@ -65,6 +65,20 @@ class Terminal:
     def send(self, data):
         os.write(self.master, data)
 
+    def settle(self, seconds):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            self.poll()
+
+    def enter(self):
+        """Press Enter the way a person does after typing.
+
+        Codex reads Enter within its paste-burst window after a run of input as
+        a newline of the paste, so the key follows a pause longer than that window.
+        """
+        self.settle(0.5)
+        self.send(b"\r")
+
     def close(self):
         if self.process.poll() is None:
             self.send(b"\x03")
@@ -180,14 +194,15 @@ class NativeTerminalTests(unittest.TestCase):
                         terminal.send(b"\x1b[200~Native pasted prompt.\x1b[201~")
                         terminal.wait(lambda: "Native pasted prompt." in terminal.text())
                         before = len(api.requests)
-                        terminal.send(b"\r")
+                        terminal.enter()
                         terminal.wait(lambda: len(api.requests) > before and "selected gpt-6-astra" in terminal.text())
                         terminal.send(b"/status")
                         terminal.wait(lambda: "/status" in terminal.text())
-                        for _ in range(5):
-                            terminal.poll()
-                        terminal.send(b"\r")
+                        terminal.enter()
                         terminal.wait(lambda: "Model Guard" in terminal.text() and "measured responses" in terminal.text())
+                        # The status view takes the composer's place until it is closed.
+                        terminal.send(b"\x1b")
+                        terminal.wait(lambda: "selected gpt-6-astra" in terminal.text())
                         terminal.resize(24, 80)
                         terminal.wait(lambda: "selected gpt-6-astra" in terminal.text())
                         terminal.send(b"Resize preserved input.")
@@ -202,20 +217,14 @@ class NativeTerminalTests(unittest.TestCase):
             base = Path(temp)
             terminal = Terminal([binary, "--sandbox", "read-only", "--ask-for-approval", "never"], fixture_home(base, api), base)
 
-            def settle(seconds):
-                deadline = time.monotonic() + seconds
-                while time.monotonic() < deadline:
-                    terminal.poll()
-
             def choose(scope_key, changes):
                 # The picker opens on the current model; the next entry is another one.
                 terminal.send(b"/model")
-                settle(1)
-                terminal.send(b"\r")
+                terminal.settle(0.5)
+                terminal.enter()
                 terminal.wait(lambda: "Select Model and Effort" in terminal.text())
                 terminal.send(b"\x1b[B")
-                settle(0.5)
-                terminal.send(b"\r")
+                terminal.enter()
                 terminal.wait(lambda: "Select Reasoning Level" in terminal.text())
                 terminal.send(scope_key)
                 terminal.wait(lambda: len(re.findall(r"Model changed to (\S+)", terminal.text())) == changes)
@@ -225,9 +234,9 @@ class NativeTerminalTests(unittest.TestCase):
                 before = len(api.requests)
                 terminal.send(text.encode())
                 terminal.wait(lambda: text in terminal.text())
-                terminal.send(b"\r")
+                terminal.enter()
                 terminal.wait(lambda: any(request["model"] == model for request in api.requests[before:]))
-                settle(1)
+                terminal.settle(1)
                 self.assertNotIn("Model Guard holds this thread", terminal.text())
                 self.assertNotIn("STOPPED", terminal.text())
 
@@ -256,16 +265,14 @@ class NativeTerminalTests(unittest.TestCase):
                 # The stop holds every further turn until a model is selected.
                 terminal.send(b"Second prompt.")
                 terminal.wait(lambda: "Second prompt." in terminal.text())
-                terminal.send(b"\r")
+                terminal.enter()
                 terminal.wait(lambda: "Model Guard held this input" in terminal.text())
                 self.assertEqual(len(visible()), 1)
                 self.assertIn("Second prompt.", terminal.text())
                 # Compaction is enqueued around the composer and meets the same hold.
                 terminal.send(b"\x15/compact")
                 terminal.wait(lambda: "/compact" in terminal.text())
-                for _ in range(5):
-                    terminal.poll()
-                terminal.send(b"\r")
+                terminal.enter()
                 terminal.wait(lambda: terminal.text().count("Model Guard held this input") >= 2)
                 self.assertEqual(len(visible()), 1)
             finally:
@@ -276,30 +283,22 @@ class NativeTerminalTests(unittest.TestCase):
         with fixture_dir("mg-native-goal-") as temp, ResponsesFixture("gpt-4o") as api:
             base = Path(temp)
             terminal = Terminal([binary, "--sandbox", "read-only", "--ask-for-approval", "never"], fixture_home(base, api), base)
-
-            def settle(seconds):
-                deadline = time.monotonic() + seconds
-                while time.monotonic() < deadline:
-                    terminal.poll()
-
             try:
                 terminal.wait(lambda: "selected gpt-6-astra" in terminal.text())
                 # The goal starts its first turn; the disclosed route holds the thread.
                 terminal.send(b"/goal Reply OK until told otherwise.")
                 terminal.wait(lambda: "Reply OK until told otherwise." in terminal.text())
-                settle(1)
-                terminal.send(b"\r")
+                terminal.enter()
                 terminal.wait(lambda: "STOPPED · ROUTE DIFF gpt-6-astra" in terminal.text())
                 # Codex continues an active goal whenever the thread goes idle;
                 # the held thread sends none of those turns' requests.
-                settle(8)
+                terminal.settle(8)
                 self.assertEqual(len(thread_requests(api)), 1)
                 # Resuming the goal starts turns again; they send nothing either.
                 terminal.send(b"/goal resume")
                 terminal.wait(lambda: "/goal resume" in terminal.text())
-                settle(1)
-                terminal.send(b"\r")
-                settle(8)
+                terminal.enter()
+                terminal.settle(8)
                 self.assertEqual(len(thread_requests(api)), 1)
             finally:
                 terminal.close()
@@ -314,9 +313,7 @@ class NativeTerminalTests(unittest.TestCase):
                 self.assertNotIn("ROUTE DIFF", terminal.text())
                 terminal.send(b"/status")
                 terminal.wait(lambda: "/status" in terminal.text())
-                for _ in range(5):
-                    terminal.poll()
-                terminal.send(b"\r")
+                terminal.enter()
                 terminal.wait(lambda: "Response body label: gpt-4o" in terminal.text() and "Selected model: gpt-6-astra" in terminal.text())
             finally:
                 terminal.close()
