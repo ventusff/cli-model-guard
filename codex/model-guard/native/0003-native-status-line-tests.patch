@@ -1,6 +1,6 @@
 diff --git a/codex-rs/tui/src/chatwidget/model_guard_tests.rs b/codex-rs/tui/src/chatwidget/model_guard_tests.rs
 new file mode 100644
-index 0000000..87fec68
+index 0000000..9d2c42b
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/model_guard_tests.rs
 @@ -0,0 +1,716 @@
@@ -563,7 +563,7 @@ index 0000000..87fec68
 +        show_in_picker: model != "gpt-reserve",
 +        ..template.clone()
 +    });
-+    chat.model_catalog = Arc::new(ModelCatalog::new(models.to_vec()));
++    chat.model_catalog = Arc::new(ModelCatalog::new(models.to_vec(), /*provider*/ None));
 +    let selected = |refused_switch| {
 +        let mut guard = ModelGuard::new(
 +            ModelGuardState {
