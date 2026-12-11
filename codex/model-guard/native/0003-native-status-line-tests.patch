@@ -1,9 +1,9 @@
 diff --git a/codex-rs/tui/src/chatwidget/model_guard_tests.rs b/codex-rs/tui/src/chatwidget/model_guard_tests.rs
 new file mode 100644
-index 0000000..9d2c42b
+index 0000000..b51d498
 --- /dev/null
 +++ b/codex-rs/tui/src/chatwidget/model_guard_tests.rs
-@@ -0,0 +1,716 @@
+@@ -0,0 +1,717 @@
 +use super::*;
 +use crate::bottom_pane::StatusLineItem;
 +use crate::chatwidget::tests::Op;
@@ -101,6 +101,7 @@ index 0000000..9d2c42b
 +        thread_id: chat.thread_id.unwrap().to_string(),
 +        turn: Turn {
 +            id: turn_id.into(),
++            client_turn_id: None,
 +            root_turn_id: None,
 +            items: Vec::new(),
 +            items_view: Default::default(),

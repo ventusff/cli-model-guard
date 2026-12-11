@@ -1,5 +1,5 @@
 diff --git a/codex-rs/app-server-client/src/lib.rs b/codex-rs/app-server-client/src/lib.rs
-index e990529..6092eb5 100644
+index 8300e44..83aff2c 100644
 --- a/codex-rs/app-server-client/src/lib.rs
 +++ b/codex-rs/app-server-client/src/lib.rs
 @@ -105,6 +105,10 @@ pub mod legacy_core {
@@ -14,10 +14,10 @@ index e990529..6092eb5 100644
  
  const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
 diff --git a/codex-rs/tui/src/app.rs b/codex-rs/tui/src/app.rs
-index 47b90c9..d30971d 100644
+index 173089e..0b94578 100644
 --- a/codex-rs/tui/src/app.rs
 +++ b/codex-rs/tui/src/app.rs
-@@ -209,6 +209,7 @@ pub(crate) mod agents_overview_discovery;
+@@ -207,6 +207,7 @@ pub(crate) mod agents_overview_discovery;
  mod agents_overview_threads;
  mod agents_overview_usage;
  mod agents_overview_view;
@@ -43,13 +43,13 @@ index 0316f1a..982e56d 100644
              Some(notification.thread_id.as_str())
          }
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index 49b129e..e8ccf34 100644
+index ab5e97c..426cbf6 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
-@@ -1577,6 +1577,12 @@ impl App {
+@@ -1463,6 +1463,12 @@ impl App {
                      return Ok(AppRunControl::Continue);
                  }
-                 if self.active_thread_id == self.chat_widget.thread_id() {
+                 if self.active_thread_id() == self.chat_widget.thread_id() {
 +                    // Commands enqueued around the widget (`/compact`, review
 +                    // targets, turns queued before a stop) meet the guard here.
 +                    if let Some(message) = self.chat_widget.model_guard_block_message(&op) {
@@ -59,7 +59,7 @@ index 49b129e..e8ccf34 100644
                      if matches!(&op, AppCommand::UserTurn { .. })
                          && self.chat_widget.defer_pending_turn_for_luna_reserve()
                      {
-@@ -2293,6 +2299,14 @@ impl App {
+@@ -2167,6 +2173,14 @@ impl App {
                      self.refresh_rate_limits(app_server, origin);
                  }
              }
@@ -72,9 +72,9 @@ index 49b129e..e8ccf34 100644
 +                    .await;
 +            }
              AppEvent::ApplyBackendBannerFallback { thread_id } => {
-                 if self.active_thread_id == Some(thread_id)
+                 if self.active_thread_id() == Some(thread_id)
                      && self.chat_widget.thread_id() == Some(thread_id)
-@@ -2658,6 +2672,7 @@ impl App {
+@@ -2532,6 +2546,7 @@ impl App {
                  {
                      return Ok(AppRunControl::Continue);
                  }
@@ -82,7 +82,7 @@ index 49b129e..e8ccf34 100644
                  let model_changed = self.chat_widget.current_model() != model
                      || self.chat_widget.current_collaboration_mode().model() != model;
                  if model_changed {
-@@ -2922,6 +2937,7 @@ impl App {
+@@ -2796,6 +2811,7 @@ impl App {
                  }
                  let model_changed = self.chat_widget.current_model() != model
                      || self.chat_widget.current_collaboration_mode().model() != model;
@@ -91,7 +91,7 @@ index 49b129e..e8ccf34 100644
                      self.on_apply_advanced_reasoning(model.as_str(), effort.clone());
                  if model_changed {
 diff --git a/codex-rs/tui/src/app/model_defaults.rs b/codex-rs/tui/src/app/model_defaults.rs
-index b2b3f3b..bf53b0a 100644
+index e0fe29e..1b64b07 100644
 --- a/codex-rs/tui/src/app/model_defaults.rs
 +++ b/codex-rs/tui/src/app/model_defaults.rs
 @@ -32,6 +32,7 @@ impl App {
@@ -214,10 +214,10 @@ index 0000000..1d8e539
 +    }
 +}
 diff --git a/codex-rs/tui/src/app/safety_buffering.rs b/codex-rs/tui/src/app/safety_buffering.rs
-index bdbb13c..16076ea 100644
+index 851e6a8..8f14674 100644
 --- a/codex-rs/tui/src/app/safety_buffering.rs
 +++ b/codex-rs/tui/src/app/safety_buffering.rs
-@@ -239,6 +239,11 @@ impl App {
+@@ -235,6 +235,11 @@ impl App {
              self.fail_safety_buffered_branch(input_state, prompt, err);
              return;
          }
@@ -230,10 +230,10 @@ index bdbb13c..16076ea 100644
          if selected_profile.is_some() {
              self.adopt_inherited_server_selection();
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index 922e48c..d9cae00 100644
+index d2082df..8dae475 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
-@@ -995,6 +995,15 @@ pub(crate) enum AppEvent {
+@@ -949,6 +949,15 @@ pub(crate) enum AppEvent {
          thread_id: ThreadId,
      },
  
@@ -250,10 +250,10 @@ index 922e48c..d9cae00 100644
      OpenThreadGoalMenu {
          thread_id: ThreadId,
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 4651454..761913c 100644
+index f3fb239..a89472c 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -410,6 +410,7 @@ pub(crate) mod statusline_state;
+@@ -412,6 +412,7 @@ pub(crate) mod statusline_state;
  use self::status_surface_commands::StatusSurfaceOverrides;
  mod streaming;
  use self::status_surfaces::CachedProjectRootName;
@@ -261,7 +261,7 @@ index 4651454..761913c 100644
  mod thread_usage;
  pub(crate) use self::thread_usage::ThreadUsageOutcome;
  mod tool_lifecycle;
-@@ -824,6 +825,7 @@ pub(crate) struct ChatWidget {
+@@ -855,6 +856,7 @@ pub(crate) struct ChatWidget {
      status_line_workspace_messages_disabled: bool,
      // Cached backend-estimated cost and bounded refresh state for the current thread.
      thread_usage: thread_usage::ThreadUsageState,
@@ -269,7 +269,7 @@ index 4651454..761913c 100644
      // Current thread-goal status shown in the status line when plan mode is inactive.
      current_goal_status_indicator: Option<GoalStatusIndicator>,
      current_goal_status: Option<GoalStatusState>,
-@@ -1904,6 +1906,10 @@ impl ChatWidget {
+@@ -1959,6 +1961,10 @@ impl ChatWidget {
          if self.rejects_misalignment_policy_op(&op) {
              return false;
          }
@@ -350,10 +350,10 @@ index 1bff1ea..80ae709 100644
          self.bottom_pane
              .dismiss_view_by_id(LUNA_RESERVE_RECOVERY_VIEW_ID);
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index 3c84f5d..4e2761d 100644
+index 2f80cfd..ad9a130 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
-@@ -322,6 +322,7 @@ impl ChatWidget {
+@@ -384,6 +384,7 @@ impl ChatWidget {
              status_line_workspace_headline_last_requested_at: None,
              status_line_workspace_messages_disabled: false,
              thread_usage: thread_usage::ThreadUsageState::default(),
@@ -362,10 +362,10 @@ index 3c84f5d..4e2761d 100644
              current_goal_status: None,
              external_editor_state: ExternalEditorState::Closed,
 diff --git a/codex-rs/tui/src/chatwidget/input_submission.rs b/codex-rs/tui/src/chatwidget/input_submission.rs
-index 6cac153..33683e1 100644
+index 8e069a6..7834369 100644
 --- a/codex-rs/tui/src/chatwidget/input_submission.rs
 +++ b/codex-rs/tui/src/chatwidget/input_submission.rs
-@@ -234,6 +234,14 @@ impl ChatWidget {
+@@ -237,6 +237,14 @@ impl ChatWidget {
          {
              return (false, None);
          }
@@ -1242,10 +1242,10 @@ index 0000000..1f6c8c0
 +        .collect()
 +}
 diff --git a/codex-rs/tui/src/chatwidget/protocol.rs b/codex-rs/tui/src/chatwidget/protocol.rs
-index 58b970d..9dd822c 100644
+index 6de1df2..deaa024 100644
 --- a/codex-rs/tui/src/chatwidget/protocol.rs
 +++ b/codex-rs/tui/src/chatwidget/protocol.rs
-@@ -30,6 +30,8 @@ impl ChatWidget {
+@@ -47,6 +47,8 @@ impl ChatWidget {
              return;
          }
  
@@ -1254,7 +1254,7 @@ index 58b970d..9dd822c 100644
          if replay_kind != Some(ReplayKind::ResumeInitialMessages)
              && !self.recover_resumed_reasoning(&notification)
          {
-@@ -296,7 +298,9 @@ impl ChatWidget {
+@@ -330,7 +332,9 @@ impl ChatWidget {
              ServerNotification::SkillsChanged(_) => {
                  self.refresh_skills_for_current_cwd(/*force_reload*/ true);
              }
@@ -1288,13 +1288,13 @@ index ccddb67..8b0c139 100644
                  default_effort.clone(),
              )));
 diff --git a/codex-rs/tui/src/chatwidget/rendering.rs b/codex-rs/tui/src/chatwidget/rendering.rs
-index 627afa2..86a5641 100644
+index a342189..3aebbd2 100644
 --- a/codex-rs/tui/src/chatwidget/rendering.rs
 +++ b/codex-rs/tui/src/chatwidget/rendering.rs
-@@ -416,7 +416,24 @@ impl ChatWidget {
+@@ -453,7 +453,24 @@ impl ChatWidget {
+             if options.dot_reply_panel && self.dot_reply.is_some() {
+                 options.max_height = options.max_height.map(|rows| rows.saturating_sub(2).max(3));
              }
-             options.separate_status_line = options.command_popup_placement
-                 != crate::bottom_pane::CommandPopupPlacement::AboveComposer;
 -            let bottom_pane = self.bottom_pane.backdrop_with_options(options);
 +            let pane = self.bottom_pane.backdrop_with_options(options);
 +            // The guard's warning belongs to the bottom pane, so every layout
@@ -1316,12 +1316,12 @@ index 627afa2..86a5641 100644
 +            };
              let above_composer = if self.quick_dial_menu && !options.floating_shortcuts {
                  RenderableItem::Owned(Box::new(self.quick_dial_hud()))
-             } else if let Some((cycle, environment)) = self.visible_new_backend_control() {
+             } else if let Some(target) = &self.dot_reply {
 diff --git a/codex-rs/tui/src/chatwidget/replay.rs b/codex-rs/tui/src/chatwidget/replay.rs
-index 6a0a4da..3e3a2d6 100644
+index 01fb940..fb6dcc4 100644
 --- a/codex-rs/tui/src/chatwidget/replay.rs
 +++ b/codex-rs/tui/src/chatwidget/replay.rs
-@@ -218,6 +218,9 @@ impl ChatWidget {
+@@ -443,6 +443,9 @@ impl ChatWidget {
              {
                  continue;
              }
@@ -1330,38 +1330,38 @@ index 6a0a4da..3e3a2d6 100644
 +            }
              let Turn {
                  id: turn_id,
-                 root_turn_id,
+                 client_turn_id,
 diff --git a/codex-rs/tui/src/chatwidget/session_flow.rs b/codex-rs/tui/src/chatwidget/session_flow.rs
-index ee2765b..726f7ff 100644
+index 7e65879..0e67b8c 100644
 --- a/codex-rs/tui/src/chatwidget/session_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/session_flow.rs
-@@ -240,6 +240,7 @@ impl ChatWidget {
+@@ -277,6 +277,7 @@ impl ChatWidget {
              .set_active_reasoning_effort_baseline(effort.as_ref());
          self.refresh_model_display();
          self.refresh_status_surfaces();
 +        self.model_guard_session_configured(previous_thread_id);
-         if previous_thread_id != self.thread_id
-             && self.should_prefetch_rate_limits()
-             && (self.current_model() == crate::model_catalog::LUNA_RESERVE_MODEL
+         if previous_thread_id != self.thread_id {
+             self.schedule_backend_banner_fallback(session.thread_id);
+         }
 diff --git a/codex-rs/tui/src/chatwidget/settings.rs b/codex-rs/tui/src/chatwidget/settings.rs
-index 9276f68..b18e4e2 100644
+index 81203b7..d892001 100644
 --- a/codex-rs/tui/src/chatwidget/settings.rs
 +++ b/codex-rs/tui/src/chatwidget/settings.rs
-@@ -284,6 +284,9 @@ impl ChatWidget {
+@@ -321,6 +321,9 @@ impl ChatWidget {
          self.status_line_workspace_headline_last_requested_at = None;
          self.status_line_workspace_messages_disabled = false;
          self.clear_thread_usage_state();
 +        if let Some(guard) = self.model_guard.as_mut() {
 +            guard.account_changed();
 +        }
-         self.status_account_display = status_account_display;
-         self.account_plan = plan_type;
          self.quota_plan = None;
+         self.plan_type = self.account_plan;
+     }
 diff --git a/codex-rs/tui/src/chatwidget/slash_dispatch.rs b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-index e6ae60f..0c63efe 100644
+index edb506f..e4467bf 100644
 --- a/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 +++ b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-@@ -397,6 +397,10 @@ impl ChatWidget {
+@@ -413,6 +413,10 @@ impl ChatWidget {
                      self.add_error_message(PARENT_OWNED_INPUT_MESSAGE.to_string());
                      return;
                  }
@@ -1372,7 +1372,7 @@ index e6ae60f..0c63efe 100644
                  self.clear_token_usage();
                  if !self.bottom_pane.is_task_running() {
                      self.bottom_pane.set_task_running(/*running*/ true);
-@@ -590,6 +594,7 @@ impl ChatWidget {
+@@ -609,6 +613,7 @@ impl ChatWidget {
                          origin: RateLimitRefreshOrigin::StatusCommand { request_id },
                      });
                  }
@@ -1381,10 +1381,10 @@ index e6ae60f..0c63efe 100644
              SlashCommand::Cd => {
                  self.dispatch_command_with_args(SlashCommand::Cd, "~".to_string(), Vec::new());
 diff --git a/codex-rs/tui/src/chatwidget/status_surfaces.rs b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-index 409851b..a9edc15 100644
+index b8fe8a4..a8bb459 100644
 --- a/codex-rs/tui/src/chatwidget/status_surfaces.rs
 +++ b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-@@ -196,12 +196,42 @@ impl ChatWidget {
+@@ -226,12 +226,42 @@ impl ChatWidget {
              }
          }
  
@@ -1433,7 +1433,7 @@ index 409851b..a9edc15 100644
          self.set_status_line(line.map(Into::into));
      }
  
-@@ -1163,7 +1193,7 @@ impl ChatWidget {
+@@ -1250,7 +1280,7 @@ impl ChatWidget {
      }
  }
  
@@ -1442,7 +1442,7 @@ index 409851b..a9edc15 100644
      snapshot: &RateLimitSnapshotDisplay,
  ) -> Option<(&RateLimitWindowDisplay, bool)> {
      find_primary_codex_window(snapshot, "5h")
-@@ -1172,7 +1202,7 @@ fn five_hour_status_window(
+@@ -1259,7 +1289,7 @@ fn five_hour_status_window(
          .or_else(|| non_weekly_secondary_window_when_primary_is_weekly(snapshot))
  }
  
@@ -1452,10 +1452,10 @@ index 409851b..a9edc15 100644
  ) -> Option<(&RateLimitWindowDisplay, bool)> {
      find_codex_window(snapshot, "weekly")
 diff --git a/codex-rs/tui/src/lib.rs b/codex-rs/tui/src/lib.rs
-index 51b3ae1..81e423c 100644
+index c62cd8f..3e75b41 100644
 --- a/codex-rs/tui/src/lib.rs
 +++ b/codex-rs/tui/src/lib.rs
-@@ -2730,6 +2730,7 @@ fn should_show_provider_setup_wizard(
+@@ -2740,6 +2740,7 @@ fn should_show_provider_setup_wizard(
  mod daemon_recovery;
  mod daemon_startup;
  mod daemon_telemetry;
@@ -1574,10 +1574,10 @@ index 0000000..828ae4a
 +#[path = "model_guard_server_tests.rs"]
 +mod tests;
 diff --git a/codex-rs/tui/src/startup_orchestration.rs b/codex-rs/tui/src/startup_orchestration.rs
-index d84afe0..86639dd 100644
+index fa1052c..09afa4a 100644
 --- a/codex-rs/tui/src/startup_orchestration.rs
 +++ b/codex-rs/tui/src/startup_orchestration.rs
-@@ -743,12 +743,27 @@ pub(super) async fn run_main_inner(
+@@ -765,12 +765,27 @@ pub(super) async fn run_main_inner(
          app_server_target = AppServerTarget::Embedded;
          daemon_exclusion = Some("daemon feature settings");
      }
