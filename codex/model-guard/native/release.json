@@ -1,15 +1,15 @@
 {
-  "plugin_version": "1.20.0",
-  "codex_version": "0.177.0",
+  "plugin_version": "1.21.0",
+  "codex_version": "0.177.3",
   "upstream_repository": "https://github.com/openai/codex.git",
-  "upstream_ref": "rust-v0.177.0",
-  "upstream_commit": "bc9a4ef2a0554de1e1f8f31733098cf4879efcab",
+  "upstream_ref": "rust-v0.177.3",
+  "upstream_commit": "58a34cdec07973026e933ce8ee6d436df11d22b9",
   "rust_version": "1.99.1",
   "target": "x86_64-unknown-linux-gnu",
   "patches": [
     {
       "file": "0001-routing-metadata.patch",
-      "sha256": "e52303a7c23ffd4a415244b01544c289257dbc5441ad42b014469340adf14307"
+      "sha256": "c07f01e951b274161dadeede61639633df23e734f7a5861e4052ec288235da39"
     },
     {
       "file": "0002-native-status-line.patch",
@@ -25,7 +25,7 @@
     },
     {
       "file": "0005-release-packaging.patch",
-      "sha256": "955d2f2725694f6a8e9f6ea2d3487c0506ae3a0d8203a3181997dc62ef974ef3"
+      "sha256": "a6a29732483767375e25133abf35efd89a3fed3929db460cc49663de5a60a99d"
     },
     {
       "file": "0006-update-hand-off.patch",
@@ -33,13 +33,13 @@
     }
   ],
   "helper_sha256": {
-    "bin/codex-code-mode-host": "aa245fd6f602e43176ba431be493c85b948af39f52a94013ece08de62149ee81",
-    "bin/codex-exec-server": "b6259dbbec428408019ee1365a2740d00ee38e22940c6c83aa40476a6aae22fb",
-    "codex-resources/bwrap": "f586cc1c97e6373c0ebd758e681f2f612662f6617aa1b0e6d657caec16c0dc2e",
+    "bin/codex-code-mode-host": "3ce2ec422fe8b673d2ca02e5248c317429c8366bd85fa7f279c89a6d4612412a",
+    "bin/codex-exec-server": "09827ab76dfc924fd07500eb3881ae658c89e144ac25e72634a2334511980672",
+    "codex-resources/bwrap": "da9054d94cd60449bc998be430706ccd9d3fb8a1fcde0df86cbf134150e2848a",
     "codex-path/rg": "a60f4ad2206cb0234c077d9789231fd8a0f9895ff2e2dbbb3d2c944dc14b2613",
-    "codex-resources/voice/manifest.json": "596f45cd3501067d756e1574d313718ea31173c71c47ec9bcbae48d1218d91bf"
+    "codex-resources/voice/manifest.json": "bc0e7051901e71ad01b22ccadf77c1b8d30c73f0b26d6d361370f15c739029dc"
   },
-  "sha256": "22f1f8d0cbec693b5505afaf45fc406e9c0707e81245aed6aeeae3ff1904ca07",
-  "url": "https://github.com/ventusff/cli-model-guard/releases/download/v1.20.0/model-guard-codex-linux-x86_64.tar.gz",
-  "binary_sha256": "6b5a8f8f4d0216d0910aaf1042e68e6e08c28c0baff51f55085f07201d8bf36f"
+  "sha256": "312611946c406052387d020e8beb8d6190a677541c7caa928baa7943ebeb8788",
+  "url": "https://github.com/ventusff/cli-model-guard/releases/download/v1.21.0/model-guard-codex-linux-x86_64.tar.gz",
+  "binary_sha256": "ae62ee22af546083923c5646182fcacd658aa0fa247dd4d4598b3537483e2f27"
 }

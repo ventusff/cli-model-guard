@@ -290,7 +290,7 @@ index e60eedb..8664333 100644
                      let _ = tx_event.send(Ok(metadata_event)).await;
                  }
 diff --git a/codex-rs/codex-api/src/sse/responses.rs b/codex-rs/codex-api/src/sse/responses.rs
-index 085659c..e15cddf 100644
+index e088937..67280e3 100644
 --- a/codex-rs/codex-api/src/sse/responses.rs
 +++ b/codex-rs/codex-api/src/sse/responses.rs
 @@ -211,6 +211,16 @@ impl ResponsesStreamEvent {
@@ -310,7 +310,7 @@ index 085659c..e15cddf 100644
      pub(crate) fn turn_state(&self) -> Option<String> {
          if self.kind() != "response.metadata" {
              return None;
-@@ -611,6 +621,7 @@ async fn process_sse_with_treatment(
+@@ -619,6 +629,7 @@ async fn process_sse_with_treatment(
  ) {
      let mut stream = stream.eventsource();
      let mut last_server_model: Option<String> = None;
@@ -318,7 +318,7 @@ index 085659c..e15cddf 100644
  
      loop {
          let start = Instant::now();
-@@ -678,6 +689,18 @@ async fn process_sse_with_treatment(
+@@ -686,6 +697,18 @@ async fn process_sse_with_treatment(
              }
              last_server_model = Some(model);
          }
@@ -337,7 +337,7 @@ index 085659c..e15cddf 100644
          for metadata_event in metadata_events {
              if tx_event.send(Ok(metadata_event)).await.is_err() {
                  return;
-@@ -1710,7 +1733,7 @@ mod tests {
+@@ -1718,7 +1741,7 @@ mod tests {
      }
  
      #[tokio::test]
@@ -346,7 +346,7 @@ index 085659c..e15cddf 100644
          let events = run_sse(vec![
              json!({
                  "type": "response.created",
-@@ -1729,10 +1752,19 @@ mod tests {
+@@ -1737,10 +1760,19 @@ mod tests {
          ])
          .await;
  
