@@ -3,13 +3,31 @@
 # synthetic Claude Code payloads in an isolated state dir. Run: tests/run.sh
 set -u
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d)
+# Recovery drivers run detached and outlive the checks that started them. Each
+# holds its session log under $tmp/state open; ending them before $tmp goes
+# keeps them from reaching the real notify-send, tmux or zellij once the
+# stand-ins are gone.
+cleanup() {
+  local fd pid
+  for fd in $(find /proc/[0-9]*/fd -lname "$tmp/state/*" 2>/dev/null); do
+    pid=${fd#/proc/}; pid=${pid%%/*}
+    kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null
+  done
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
 export MODEL_GUARD_STATE_DIR="$tmp/state" MODEL_GUARD_CONF="$tmp/model-guard.conf" \
        MODEL_GUARD_SETTINGS="$tmp/settings.json" MODEL_GUARD_SESSIONS_DIR="$tmp/sessions" \
        MODEL_GUARD_CREDENTIALS="$tmp/credentials.json" MODEL_GUARD_INSTALL_DIR="$tmp/.claude/model-guard"
 unset KITTY_LISTEN_ON KITTY_WINDOW_ID TMUX TMUX_PANE ZELLIJ ZELLIJ_SESSION_NAME ZELLIJ_PANE_ID \
       CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR
-mkdir -p "$tmp/sessions"
+mkdir -p "$tmp/sessions" "$tmp/desktop"
+# Desktop notices go to a stand-in: the real notify-send would pop notices on
+# the machine's desktop and blocks the hook for as long as its notification
+# daemon takes to answer, which breaks every timing the driver checks.
+printf '#!/bin/sh\nexit 0\n' > "$tmp/desktop/notify-send"; chmod +x "$tmp/desktop/notify-send"
+export PATH="$tmp/desktop:$PATH"
 printf 'LANGUAGE=en\nRECOVER_CHANNEL=dryrun\nRECOVER_MODEL=claude-opus-5[1m]\nRECOVER_EFFORT=max\nRECOVER_MAX=2\n' > "$MODEL_GUARD_CONF"
 printf '{"model":"claude-fable-5-1[1m]","effortLevel":"xhigh"}\n' > "$MODEL_GUARD_SETTINGS"
 . "$root/scripts/lib.sh"
