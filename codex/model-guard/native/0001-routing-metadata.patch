@@ -1,8 +1,8 @@
 diff --git a/codex-rs/app-server-protocol/src/protocol/common.rs b/codex-rs/app-server-protocol/src/protocol/common.rs
-index 32d49c0..a854f00 100644
+index c2be5ba..fcab4a8 100644
 --- a/codex-rs/app-server-protocol/src/protocol/common.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/common.rs
-@@ -753,6 +753,17 @@ client_request_definitions! {
+@@ -774,6 +774,17 @@ client_request_definitions! {
          serialization: thread_id(params.thread_id),
          response: v2::ThreadSettingsUpdateResponse,
      },
@@ -20,7 +20,7 @@ index 32d49c0..a854f00 100644
      #[experimental("thread/memoryMode/set")]
      ThreadMemoryModeSet => "thread/memoryMode/set" {
          params: v2::ThreadMemoryModeSetParams,
-@@ -2205,6 +2216,10 @@ server_notification_definitions! {
+@@ -2246,6 +2257,10 @@ server_notification_definitions! {
      /// Deprecated: Use `ContextCompaction` item type instead.
      ContextCompacted => "thread/compacted" (v2::ContextCompactedNotification),
      ModelRerouted => "model/rerouted" (v2::ModelReroutedNotification),
@@ -128,10 +128,10 @@ index 908ac9f..3c21fdb 100644
  #[serde(rename_all = "camelCase")]
  #[ts(export_to = "v2/")]
 diff --git a/codex-rs/app-server/src/bespoke_event_handling.rs b/codex-rs/app-server/src/bespoke_event_handling.rs
-index 5aed2c6..8611377 100644
+index d72bde3..7c72db9 100644
 --- a/codex-rs/app-server/src/bespoke_event_handling.rs
 +++ b/codex-rs/app-server/src/bespoke_event_handling.rs
-@@ -419,6 +419,31 @@ pub(crate) async fn apply_bespoke_event_handling(
+@@ -418,6 +418,31 @@ pub(crate) async fn apply_bespoke_event_handling(
                  .send_server_notification(ServerNotification::ModelRerouted(notification))
                  .await;
          }
@@ -164,10 +164,10 @@ index 5aed2c6..8611377 100644
              let notification = ModelVerificationNotification {
                  thread_id: conversation_id.to_string(),
 diff --git a/codex-rs/app-server/src/message_processor.rs b/codex-rs/app-server/src/message_processor.rs
-index 8896302..3b3fe75 100644
+index fb382fc..f00f7e8 100644
 --- a/codex-rs/app-server/src/message_processor.rs
 +++ b/codex-rs/app-server/src/message_processor.rs
-@@ -1632,6 +1632,11 @@ impl MessageProcessor {
+@@ -1631,6 +1631,11 @@ impl MessageProcessor {
                      .thread_settings_update(&request_id, params)
                      .await
              }
@@ -193,10 +193,10 @@ index 6c666e9..9b79cd5 100644
          | ServerNotification::AuthRecoveryStarted(_)
          | ServerNotification::AuthRecoveryCompleted(_)
 diff --git a/codex-rs/app-server/src/request_processors/thread_processor.rs b/codex-rs/app-server/src/request_processors/thread_processor.rs
-index 93393e9..c4473ef 100644
+index 35aeb1a..00b70fa 100644
 --- a/codex-rs/app-server/src/request_processors/thread_processor.rs
 +++ b/codex-rs/app-server/src/request_processors/thread_processor.rs
-@@ -911,6 +911,42 @@ impl ThreadRequestProcessor {
+@@ -917,6 +917,42 @@ impl ThreadRequestProcessor {
              .map(|response| Some(response.into()))
      }
  
@@ -240,7 +240,7 @@ index 93393e9..c4473ef 100644
          &self,
      ) -> Result<Option<ClientResponsePayload>, JSONRPCErrorError> {
 diff --git a/codex-rs/codex-api/src/common.rs b/codex-rs/codex-api/src/common.rs
-index c6cf802..2ff2cc7 100644
+index 16a0f5b..e14a526 100644
 --- a/codex-rs/codex-api/src/common.rs
 +++ b/codex-rs/codex-api/src/common.rs
 @@ -208,6 +208,10 @@ pub enum ResponseEvent {
@@ -255,10 +255,10 @@ index c6cf802..2ff2cc7 100644
      ModelVerifications(Vec<ModelVerification>),
      /// Emitted when the server includes moderation metadata for first-party turn presentation.
 diff --git a/codex-rs/codex-api/src/endpoint/responses_websocket.rs b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-index e60eedb..8664333 100644
+index 51b981a..b6a3882 100644
 --- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
 +++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-@@ -1088,6 +1088,7 @@ async fn run_websocket_response_stream(
+@@ -1098,6 +1098,7 @@ async fn run_websocket_response_stream(
      completion: &mut Option<ResponseEvent>,
  ) -> Result<(), ApiError> {
      let mut last_server_model: Option<String> = None;
@@ -266,15 +266,15 @@ index e60eedb..8664333 100644
      let mut safety_buffering_treatment = SafetyBufferingTreatment::default();
      if matches!(
          interrupt.clone().now_or_never(),
-@@ -1250,6 +1251,7 @@ async fn run_websocket_response_stream(
-                     continue;
+@@ -1264,6 +1265,7 @@ async fn run_websocket_response_stream(
+                     engine_timing_tracker.record_timing(timing);
                  }
                  let model = event.response_model();
 +                let model_label = event.response_model_label();
                  // Preserve terminal usage before any accompanying notification can block.
                  let event = match process_responses_event(event) {
-                     Ok(Some(event @ ResponseEvent::Completed { .. })) => {
-@@ -1266,6 +1268,14 @@ async fn run_websocket_response_stream(
+                     Ok(Some(mut event)) => {
+@@ -1290,6 +1292,14 @@ async fn run_websocket_response_stream(
                          .await;
                      last_server_model = Some(model);
                  }
@@ -290,10 +290,10 @@ index e60eedb..8664333 100644
                      let _ = tx_event.send(Ok(metadata_event)).await;
                  }
 diff --git a/codex-rs/codex-api/src/sse/responses.rs b/codex-rs/codex-api/src/sse/responses.rs
-index e088937..67280e3 100644
+index 2a29745..b23c93b 100644
 --- a/codex-rs/codex-api/src/sse/responses.rs
 +++ b/codex-rs/codex-api/src/sse/responses.rs
-@@ -211,6 +211,16 @@ impl ResponsesStreamEvent {
+@@ -212,6 +212,16 @@ impl ResponsesStreamEvent {
          }
      }
  
@@ -310,7 +310,7 @@ index e088937..67280e3 100644
      pub(crate) fn turn_state(&self) -> Option<String> {
          if self.kind() != "response.metadata" {
              return None;
-@@ -619,6 +629,7 @@ async fn process_sse_with_treatment(
+@@ -628,6 +638,7 @@ async fn process_sse_with_treatment(
  ) {
      let mut stream = stream.eventsource();
      let mut last_server_model: Option<String> = None;
@@ -318,7 +318,7 @@ index e088937..67280e3 100644
  
      loop {
          let start = Instant::now();
-@@ -686,6 +697,18 @@ async fn process_sse_with_treatment(
+@@ -695,6 +706,18 @@ async fn process_sse_with_treatment(
              }
              last_server_model = Some(model);
          }
@@ -337,7 +337,7 @@ index e088937..67280e3 100644
          for metadata_event in metadata_events {
              if tx_event.send(Ok(metadata_event)).await.is_err() {
                  return;
-@@ -1718,7 +1741,7 @@ mod tests {
+@@ -1731,7 +1754,7 @@ mod tests {
      }
  
      #[tokio::test]
@@ -346,7 +346,7 @@ index e088937..67280e3 100644
          let events = run_sse(vec![
              json!({
                  "type": "response.created",
-@@ -1737,10 +1760,19 @@ mod tests {
+@@ -1750,10 +1773,19 @@ mod tests {
          ])
          .await;
  
@@ -368,12 +368,12 @@ index e088937..67280e3 100644
 +            &events[2],
              ResponseEvent::Completed {
                  response_id,
-                 token_usage: None,
+                 engine_timing: None,
 diff --git a/codex-rs/core/src/client.rs b/codex-rs/core/src/client.rs
-index 8216d3d..8d04627 100644
+index 354f49a..18cf3e4 100644
 --- a/codex-rs/core/src/client.rs
 +++ b/codex-rs/core/src/client.rs
-@@ -133,6 +133,8 @@ use crate::client_common::ResponseEvent;
+@@ -132,6 +132,8 @@ use crate::client_common::ResponseEvent;
  use crate::client_common::ResponseStream;
  use crate::client_common::SamplingStream;
  use crate::client_common::provider_allows_service_tier;
@@ -382,7 +382,7 @@ index 8216d3d..8d04627 100644
  use crate::context::BaseInstructionsFragment;
  use crate::context::ContextualUserFragment;
  use crate::cyber_access_program;
-@@ -368,6 +370,7 @@ pub struct ModelClient {
+@@ -378,6 +380,7 @@ pub struct ModelClient {
      session_id_override: Option<String>,
      codex_responses_headers: Option<Arc<CodexResponsesHeaders>>,
      event_sender: Option<Sender<ProtocolEvent>>,
@@ -390,7 +390,7 @@ index 8216d3d..8d04627 100644
      http_client_factory: HttpClientFactory,
      restored_history: bool,
      request_contributors: Vec<Arc<dyn codex_extension_api::ModelRequestContributor>>,
-@@ -719,6 +722,7 @@ impl ModelClient {
+@@ -750,6 +753,7 @@ impl ModelClient {
              codex_responses_headers: None,
              usage_attribution_policy: UsageAttributionPolicy::default(),
              event_sender: None,
@@ -398,7 +398,7 @@ index 8216d3d..8d04627 100644
              http_client_factory,
              restored_history: false,
              request_contributors,
-@@ -754,6 +758,7 @@ impl ModelClient {
+@@ -785,6 +789,7 @@ impl ModelClient {
          self
      }
  
@@ -406,7 +406,7 @@ index 8216d3d..8d04627 100644
      pub(crate) fn with_session_context(
          mut self,
          prompt_cache_key: PromptCacheKey,
-@@ -764,6 +769,7 @@ impl ModelClient {
+@@ -795,6 +800,7 @@ impl ModelClient {
          required_cyber_access_programs: Option<
              Arc<cyber_access_program::RequiredCyberAccessPrograms>,
          >,
@@ -414,7 +414,7 @@ index 8216d3d..8d04627 100644
      ) -> Self {
          self.prompt_cache_key_policy = prompt_cache_key;
          self.session_id_override = session_id_override;
-@@ -775,6 +781,7 @@ impl ModelClient {
+@@ -809,6 +815,7 @@ impl ModelClient {
              .unwrap_or_default();
          self.api_key_cyber_access_programs = api_key_cyber_access_programs;
          self.required_cyber_access_programs = required_cyber_access_programs;
@@ -422,7 +422,7 @@ index 8216d3d..8d04627 100644
          self
      }
  
-@@ -2306,6 +2313,17 @@ impl ResponsesHttpExecutor<'_> {
+@@ -2392,6 +2399,17 @@ impl ResponsesHttpExecutor<'_> {
                  client_setup.api_auth,
              )
              .with_telemetry(Some(request_telemetry), Some(sse_telemetry));
@@ -440,7 +440,7 @@ index 8216d3d..8d04627 100644
              options.tool_results = self.client.sampling_result_bodies(
                  responses_metadata,
                  result_body_destination.as_ref(),
-@@ -2332,6 +2350,7 @@ impl ResponsesHttpExecutor<'_> {
+@@ -2418,6 +2436,7 @@ impl ResponsesHttpExecutor<'_> {
                          trace: inference_trace_attempt,
                          client: Arc::clone(&self.client.state),
                          interceptors,
@@ -448,7 +448,7 @@ index 8216d3d..8d04627 100644
                          continuation: None,
                      });
                  }
-@@ -2718,6 +2737,26 @@ impl ModelClientSession {
+@@ -2808,6 +2827,26 @@ impl ModelClientSession {
                  result_body_destination.as_ref(),
                  payload.input,
              );
@@ -475,7 +475,7 @@ index 8216d3d..8d04627 100644
              let stream_result = websocket_connection
                  .stream_request_with_observer(
                      ws_request,
-@@ -2777,6 +2816,7 @@ impl ModelClientSession {
+@@ -2867,6 +2906,7 @@ impl ModelClientSession {
                  trace: inference_trace_attempt,
                  client: Arc::clone(&self.client.state),
                  interceptors,
@@ -483,7 +483,7 @@ index 8216d3d..8d04627 100644
                  continuation: Some(last_response_tx),
              };
              self.websocket_session.last_response_rx = Some(last_response_rx);
-@@ -3125,6 +3165,7 @@ pub(crate) struct OpenedModelResponse {
+@@ -3254,6 +3294,7 @@ pub(crate) struct OpenedModelResponse {
      client: Arc<ModelClientState>,
      interceptors: Vec<Box<dyn codex_extension_api::ModelResponseInterceptor>>,
      continuation: Option<oneshot::Sender<LastResponse>>,
@@ -491,7 +491,7 @@ index 8216d3d..8d04627 100644
  }
  
  impl OpenedModelResponse {
-@@ -3168,6 +3209,7 @@ impl OpenedModelResponse {
+@@ -3297,6 +3338,7 @@ impl OpenedModelResponse {
              &self.client,
              self.continuation,
              delivery,
@@ -499,7 +499,7 @@ index 8216d3d..8d04627 100644
          );
          stream.interrupt = interrupt;
          stream.routing_affinity = routing_affinity;
-@@ -3175,6 +3217,7 @@ impl OpenedModelResponse {
+@@ -3304,6 +3346,7 @@ impl OpenedModelResponse {
      }
  }
  
@@ -507,7 +507,7 @@ index 8216d3d..8d04627 100644
  fn map_response_events<S>(
      upstream_request_id: Option<String>,
      api_stream: S,
-@@ -3183,6 +3226,7 @@ fn map_response_events<S>(
+@@ -3312,6 +3355,7 @@ fn map_response_events<S>(
      client: &ModelClientState,
      mut last_response_tx: Option<oneshot::Sender<LastResponse>>,
      mut delivery: ResponseDelivery,
@@ -515,7 +515,7 @@ index 8216d3d..8d04627 100644
  ) -> SamplingStream
  where
      S: futures::Stream<Item = std::result::Result<ResponseEvent, ApiError>>
-@@ -3285,6 +3329,17 @@ where
+@@ -3416,6 +3460,17 @@ where
                      })
                  }
                  Ok(mut event) => {
@@ -534,7 +534,7 @@ index 8216d3d..8d04627 100644
                          if item.id().is_none_or(|id| id.is_empty()) {
                              item.set_id(item.id_prefix().map(|kind| context_ids.next_item(kind)));
 diff --git a/codex-rs/core/src/client_common.rs b/codex-rs/core/src/client_common.rs
-index 90b894c..bcd49c3 100644
+index 920da72..f6ed980 100644
 --- a/codex-rs/core/src/client_common.rs
 +++ b/codex-rs/core/src/client_common.rs
 @@ -170,6 +170,7 @@ pub(crate) enum SamplingOutput {
@@ -661,10 +661,10 @@ index 0000000..ec647d7
 +        .await;
 +}
 diff --git a/codex-rs/core/src/client_tests.rs b/codex-rs/core/src/client_tests.rs
-index 31c623c..4ed3d73 100644
+index def5c9c..49ee4d1 100644
 --- a/codex-rs/core/src/client_tests.rs
 +++ b/codex-rs/core/src/client_tests.rs
-@@ -1821,6 +1821,7 @@ async fn untraced_http_stream_releases_completed_output_before_response_ends() {
+@@ -2157,6 +2157,7 @@ async fn untraced_http_stream_releases_completed_output_before_response_ends() {
          &test_model_client(SessionSource::Cli).state,
          /*last_response_tx*/ None,
          super::ResponseDelivery::default(),
@@ -672,7 +672,7 @@ index 31c623c..4ed3d73 100644
      );
  
      assert!(matches!(
-@@ -1864,6 +1865,7 @@ async fn incomplete_response_traces_attempted_call_without_streaming_it() -> any
+@@ -2200,6 +2201,7 @@ async fn incomplete_response_traces_attempted_call_without_streaming_it() -> any
              &test_model_client(SessionSource::Cli).state,
              /*last_response_tx*/ None,
              super::ResponseDelivery::default(),
@@ -680,7 +680,7 @@ index 31c623c..4ed3d73 100644
          );
          assert!(stream.next().await.is_some_and(|item| item.event.is_err()));
          assert!(stream.next().await.is_none());
-@@ -1910,6 +1912,7 @@ async fn dropped_response_stream_traces_cancelled_partial_output() -> anyhow::Re
+@@ -2246,6 +2248,7 @@ async fn dropped_response_stream_traces_cancelled_partial_output() -> anyhow::Re
          &test_model_client(SessionSource::Cli).state,
          /*last_response_tx*/ None,
          super::ResponseDelivery::default(),
@@ -688,7 +688,7 @@ index 31c623c..4ed3d73 100644
      );
  
      let observed = stream
-@@ -1969,6 +1972,7 @@ async fn response_stream_records_last_model_feedback_ids() {
+@@ -2306,6 +2309,7 @@ async fn response_stream_records_last_model_feedback_ids() {
          &test_model_client(SessionSource::Cli).state,
          /*last_response_tx*/ None,
          super::ResponseDelivery::default(),
@@ -696,7 +696,7 @@ index 31c623c..4ed3d73 100644
      );
  
      while stream.next().await.is_some() {}
-@@ -2194,6 +2198,7 @@ async fn dropped_backpressured_response_stream_traces_cancelled_partial_output()
+@@ -2531,6 +2535,7 @@ async fn dropped_backpressured_response_stream_traces_cancelled_partial_output()
          &test_model_client(SessionSource::Cli).state,
          /*last_response_tx*/ None,
          super::ResponseDelivery::default(),
@@ -704,7 +704,7 @@ index 31c623c..4ed3d73 100644
      );
  
      // Fill the mapper channel with non-terminal events, then yield one output
-@@ -3020,6 +3025,7 @@ async fn intercepted_output_reaches_trace_and_websocket_bookkeeping() -> anyhow:
+@@ -3362,6 +3367,7 @@ async fn intercepted_output_reaches_trace_and_websocket_bookkeeping() -> anyhow:
          client: Arc::clone(&test_model_client(SessionSource::Cli).state),
          interceptors: vec![Box::new(ReplaceOutput)],
          continuation: Some(last_response_tx),
@@ -725,7 +725,7 @@ index a243559..baf4526 100644
              | ResponseEvent::TurnModerationMetadata(_)
              | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/src/lib.rs b/codex-rs/core/src/lib.rs
-index da72ae9..9d8b5a3 100644
+index f29b4e2..f721e65 100644
 --- a/codex-rs/core/src/lib.rs
 +++ b/codex-rs/core/src/lib.rs
 @@ -9,6 +9,7 @@ mod apply_patch;
@@ -1437,7 +1437,7 @@ index 0000000..db0fac7
 +    assert!(admit(thread, "gpt-reserve").is_ok());
 +}
 diff --git a/codex-rs/core/src/realtime_conversation.rs b/codex-rs/core/src/realtime_conversation.rs
-index 92efd67..2894874 100644
+index 8ba8efd..dd8845a 100644
 --- a/codex-rs/core/src/realtime_conversation.rs
 +++ b/codex-rs/core/src/realtime_conversation.rs
 @@ -1687,7 +1687,11 @@ pub(crate) async fn handle_start(
@@ -1454,22 +1454,22 @@ index 92efd67..2894874 100644
          Err(err) => {
              error!("failed to prepare realtime conversation: {err}");
 diff --git a/codex-rs/core/src/responses_retry.rs b/codex-rs/core/src/responses_retry.rs
-index e52c7f3..9eb26c9 100644
+index 36bb687..d1e84ca 100644
 --- a/codex-rs/core/src/responses_retry.rs
 +++ b/codex-rs/core/src/responses_retry.rs
-@@ -48,6 +48,7 @@ pub(crate) fn is_terminal_sampling_outcome(error: &CodexErr) -> bool {
-             | CodexErrorDetails::SessionBudgetExceeded
+@@ -77,6 +77,7 @@ pub(crate) fn is_terminal_sampling_outcome(error: &CodexErr) -> bool {
              | CodexErrorDetails::APISpendLimitExceeded(_)
+             | CodexErrorDetails::GatewaySpendLimitExceeded { .. }
              | CodexErrorDetails::InferenceHookDenied { .. }
 +            | CodexErrorDetails::ModelGuardHeld(_)
      )
  }
  
 diff --git a/codex-rs/core/src/session/session.rs b/codex-rs/core/src/session/session.rs
-index 4572569..9a8b82a 100644
+index 17ce1b4..201f3da 100644
 --- a/codex-rs/core/src/session/session.rs
 +++ b/codex-rs/core/src/session/session.rs
-@@ -1033,6 +1033,36 @@ impl Session {
+@@ -1041,6 +1041,36 @@ impl Session {
          let skip_executor_capability_discovery = thread_extension_init
              .remove::<super::SkipExecutorCapabilityDiscovery>()
              .is_some();
@@ -1506,7 +1506,7 @@ index 4572569..9a8b82a 100644
          let isolation = thread_extension_init
              .get::<codex_extension_api::SessionIsolation>()
              .map(|policy| *policy)
-@@ -2093,6 +2123,7 @@ impl Session {
+@@ -2104,6 +2134,7 @@ impl Session {
                  &thread_extension_data,
                  crate::cyber_access_program::ApiKeyCyberAccessPrograms::from_config(&config),
                  required_cyber_access_programs,
@@ -1515,10 +1515,10 @@ index 4572569..9a8b82a 100644
              // Once tracing starts, startup cleanup must own the session before the next await.
              let rollout_thread_trace = if matches!(
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index 9502dd2..f1c26fd 100644
+index ad17eaf..f242d0e 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
-@@ -1868,18 +1868,25 @@ async fn maybe_run_previous_model_inline_compact(
+@@ -1950,18 +1950,25 @@ async fn maybe_run_previous_model_inline_compact(
      if !should_compact_for_comp_hash_change && previous_model == turn_context.model_info().slug {
          return Ok(());
      }
@@ -1556,7 +1556,7 @@ index 9502dd2..f1c26fd 100644
  
      let reason = if should_compact_for_comp_hash_change {
          CompactionReason::CompHashChanged
-@@ -2848,6 +2855,8 @@ pub(super) fn realtime_text_for_event(msg: &EventMsg) -> Option<RealtimeEventTex
+@@ -2934,6 +2941,8 @@ pub(super) fn realtime_text_for_event(msg: &EventMsg) -> Option<RealtimeEventTex
          | EventMsg::RealtimeConversationRealtime(_)
          | EventMsg::RealtimeConversationClosed(_)
          | EventMsg::ModelReroute(_)
@@ -1565,7 +1565,7 @@ index 9502dd2..f1c26fd 100644
          | EventMsg::ModelVerification(_)
          | EventMsg::TurnModerationMetadata(_)
          | EventMsg::SafetyBuffering(_)
-@@ -3865,6 +3874,7 @@ async fn try_run_sampling_request(
+@@ -3951,6 +3960,7 @@ async fn try_run_sampling_request(
                          .store(true, Ordering::Relaxed);
                  }
              }
@@ -1587,10 +1587,10 @@ index b65792c..48fd976 100644
                  // Parse review output from the last agent message (if present).
                  let out = task_complete
 diff --git a/codex-rs/core/src/turn_timing.rs b/codex-rs/core/src/turn_timing.rs
-index 0b29296..931dc73 100644
+index ad168b4..7db404c 100644
 --- a/codex-rs/core/src/turn_timing.rs
 +++ b/codex-rs/core/src/turn_timing.rs
-@@ -578,6 +578,7 @@ fn response_event_records_turn_ttft(event: &ResponseEvent) -> bool {
+@@ -613,6 +613,7 @@ fn response_event_records_turn_ttft(event: &ResponseEvent) -> bool {
          | ResponseEvent::ReasoningContentDelta { .. } => true,
          ResponseEvent::Created { .. }
          | ResponseEvent::ServerModel(_)
@@ -1992,10 +1992,10 @@ index 9e28c9a..1f4bd11 100644
              ResponseEvent::TurnModerationMetadata(_) => "turn_moderation_metadata".into(),
              ResponseEvent::GuardianAssessment(_) => "guardian_assessment".into(),
 diff --git a/codex-rs/protocol/src/error.rs b/codex-rs/protocol/src/error.rs
-index aaf04b2..76b52ce 100644
+index 4230cdd..de26c49 100644
 --- a/codex-rs/protocol/src/error.rs
 +++ b/codex-rs/protocol/src/error.rs
-@@ -291,6 +291,10 @@ pub enum CodexErrorDetails {
+@@ -296,6 +296,10 @@ pub enum CodexErrorDetails {
      /// The provider attempt ended. Retrying inference cannot settle its bill.
      #[error("{0}")]
      UsageAccountingFailed(String),
@@ -2006,7 +2006,7 @@ index aaf04b2..76b52ce 100644
      // -----------------------------------------------------------------
      // Automatic conversions for common external error types
      // -----------------------------------------------------------------
-@@ -466,6 +470,7 @@ impl CodexErr {
+@@ -471,6 +475,7 @@ impl CodexErr {
          RefreshTokenFailed(error: RefreshTokenFailedError),
          Fatal(message: String),
          UsageAccountingFailed(message: String),
@@ -2014,7 +2014,7 @@ index aaf04b2..76b52ce 100644
          Io(error: io::Error),
          Json(error: serde_json::Error),
          #[cfg(target_os = "linux")]
-@@ -540,6 +545,7 @@ impl CodexErr {
+@@ -545,6 +550,7 @@ impl CodexErr {
              | CodexErrorDetails::EnvVar(_)
              | CodexErrorDetails::Fatal(_)
              | CodexErrorDetails::UsageAccountingFailed(_)
@@ -2023,7 +2023,7 @@ index aaf04b2..76b52ce 100644
              | CodexErrorDetails::QuotaExceeded
              | CodexErrorDetails::APISpendLimitExceeded(_)
 diff --git a/codex-rs/protocol/src/protocol.rs b/codex-rs/protocol/src/protocol.rs
-index d650018..e3a7ce2 100644
+index 0787a55..db8cfbd 100644
 --- a/codex-rs/protocol/src/protocol.rs
 +++ b/codex-rs/protocol/src/protocol.rs
 @@ -1572,6 +1572,13 @@ pub enum EventMsg {
@@ -2040,7 +2040,7 @@ index d650018..e3a7ce2 100644
      /// Backend recommends additional account verification for this turn.
      ModelVerification(ModelVerificationEvent),
  
-@@ -2419,6 +2426,44 @@ pub struct ModelRerouteEvent {
+@@ -2445,6 +2452,44 @@ pub struct ModelRerouteEvent {
      pub reason: ModelRerouteReason,
  }
  
