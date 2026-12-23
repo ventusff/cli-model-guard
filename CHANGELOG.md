@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.25.0 — 2026-12-23
+
+- **Codex: native build moved to official Codex 0.180.0** (`cc8ab2ea5654c15673ca3095fee461c88429a0c3`): the source patches are rebased and the package ships that release's helpers.
+
 ## 1.24.0 — 2026-12-18
 
 - **Codex: native build moved to official Codex 0.179.0** (`def35dcf1e9d26e96d542cbe87d9db15d088cb6b`): the source patches are rebased and the package ships that release's helpers.
